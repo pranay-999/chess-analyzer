@@ -27,12 +27,12 @@ export default function App() {
           <span className="brand-icon">♞</span> Chess Analyzer
         </Link>
         <nav className="topnav">
-          <NavLink to="/" end>My games</NavLink>
-          <NavLink to="/stats">Stats</NavLink>
-          <NavLink to="/puzzles">Puzzles</NavLink>
-          <NavLink to="/play">Play</NavLink>
-          <NavLink to="/online">Online</NavLink>
-          <NavLink to="/analyze">Analysis board</NavLink>
+          <NavLink to="/" end><span className="nav-icon" aria-hidden="true">📂</span>My games</NavLink>
+          <NavLink to="/stats"><span className="nav-icon" aria-hidden="true">📊</span>Stats</NavLink>
+          <NavLink to="/puzzles"><span className="nav-icon" aria-hidden="true">🧩</span>Puzzles</NavLink>
+          <NavLink to="/play"><span className="nav-icon" aria-hidden="true">♟️</span>Play</NavLink>
+          <NavLink to="/online"><span className="nav-icon" aria-hidden="true">🌐</span>Online</NavLink>
+          <NavLink to="/analyze"><span className="nav-icon" aria-hidden="true">🔍</span>Analysis board</NavLink>
         </nav>
         <div className="account">
           <ThemePicker />

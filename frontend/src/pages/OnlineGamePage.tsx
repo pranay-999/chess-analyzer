@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { api, type Color, type LegalMove, type OnlineGame } from '../api'
 import { useAuth } from '../auth'
 import { timeLabel } from '../clock'
+import BoardFrame from '../components/BoardFrame'
 import MoveList from '../components/MoveList'
 import PlayerStrip from '../components/PlayerStrip'
 import { useTopic } from '../live'
@@ -114,22 +115,25 @@ export default function OnlineGamePage() {
     <div className="game-layout">
       <div className="board-column">
         <PlayerRow color={top} game={game} ms={clockOf(top)} mine={top === you} />
-        <div className="board">
-          <Chessboard key={boardKey} options={{
-            id: 'online-board',
-            position: game.fen,
-            boardOrientation: bottom === 'WHITE' ? 'white' : 'black',
-            allowDragging: game.status === 'ACTIVE' && you !== null,
-            canDragPiece: input.canDragPiece,
-            onPieceDrop: input.onPieceDrop,
-            onSquareClick: input.onSquareClick,   // tap a piece, then tap where it should go
-            onSquareMouseDown: input.onSquareMouseDown, // right-click marks a square, right-drag draws an arrow
-            onSquareMouseUp: input.onSquareMouseUp,
-            squareStyles: { ...squareStyles, ...input.inputStyles },
-            animationDurationInMs: 150,
-            ...boardColors,
-          }} />
-        </div>
+        <BoardFrame flipped={bottom !== 'WHITE'}>
+          <div className="board">
+            <Chessboard key={boardKey} options={{
+              id: 'online-board',
+              showNotation: false, // coordinates are drawn outside (BoardFrame)
+              position: game.fen,
+              boardOrientation: bottom === 'WHITE' ? 'white' : 'black',
+              allowDragging: game.status === 'ACTIVE' && you !== null,
+              canDragPiece: input.canDragPiece,
+              onPieceDrop: input.onPieceDrop,
+              onSquareClick: input.onSquareClick,   // tap a piece, then tap where it should go
+              onSquareMouseDown: input.onSquareMouseDown, // right-click marks a square, right-drag draws an arrow
+              onSquareMouseUp: input.onSquareMouseUp,
+              squareStyles: { ...squareStyles, ...input.inputStyles },
+              animationDurationInMs: 150,
+              ...boardColors,
+            }} />
+          </div>
+        </BoardFrame>
         <PlayerRow color={bottom} game={game} ms={clockOf(bottom)} mine={bottom === you} />
       </div>
 

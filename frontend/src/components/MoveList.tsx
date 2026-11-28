@@ -1,6 +1,9 @@
 import { useEffect, useRef } from 'react'
 import type { MoveEval, MoveView } from '../api'
 import { CLASSIFICATION } from '../chess'
+import ClassIcon from './ClassIcon'
+
+const QUIET = ['GOOD', 'BOOK']
 
 const WHITE_PIECES: Record<string, string> = { K: '♔', Q: '♕', R: '♖', B: '♗', N: '♘' }
 const BLACK_PIECES: Record<string, string> = { K: '♚', Q: '♛', R: '♜', B: '♝', N: '♞' }
@@ -12,8 +15,8 @@ function figurine(san: string, white: boolean): string {
 }
 
 /**
- * The move table: "1. e4 e5 / 2. ♘f3 ♞c6 …", with a coloured ?? / ? / ?! / ★ after analysed
- * moves. `title` (e.g. the opening name) sits above it.
+ * The move table: "1. e4 e5 / 2. ♘f3 ♞c6 …". Analysed moves that matter get a round label icon
+ * and their colour. `title` (e.g. the opening name) sits above it.
  */
 export default function MoveList({ moves, evals, currentPly, onSelect, title, startsWithBlack = false }: {
   moves: MoveView[]
@@ -50,8 +53,11 @@ export default function MoveList({ moves, evals, currentPly, onSelect, title, st
               return (
                 <button key={m.ply} ref={active ? activeRef : undefined}
                         className={`move ${active ? 'active' : ''}`} onClick={() => onSelect(m.ply)}>
-                  {figurine(m.san, col === 0)}
-                  {meta?.symbol && <span className="verdict" style={{ color: meta.color }}>{meta.symbol}</span>}
+                  {/* Notable moves get their round icon and a coloured move (plain Good/Book moves stay quiet). */}
+                  {verdict && !QUIET.includes(verdict) && <ClassIcon kind={verdict} size={16} />}
+                  <span style={verdict && !QUIET.includes(verdict) && !active ? { color: meta!.color } : undefined}>
+                    {figurine(m.san, col === 0)}
+                  </span>
                 </button>
               )
             })}

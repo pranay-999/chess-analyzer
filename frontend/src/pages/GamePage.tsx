@@ -5,6 +5,8 @@ import {
   api, type Analysis, type Color, type EngineName, type GameDetail, type LegalMove, type MoveEval, type MoveView, type PositionEval,
 } from '../api'
 import { CLASSIFICATION, explain, formatEval, moverOf, whiteWinPercent } from '../chess'
+import BoardFrame from '../components/BoardFrame'
+import ClassIcon from '../components/ClassIcon'
 import EvalBar from '../components/EvalBar'
 import EvalGraph from '../components/EvalGraph'
 import KeyMoments from '../components/KeyMoments'
@@ -232,10 +234,10 @@ export default function GamePage() {
   // Retry mode lasts while the board sits on the position before that mistake (moving away ends it).
   const retrying = retry !== null && (variation?.fromPly ?? ply) === retry.ply - 1 ? retry : null
 
-  // Highlight the last move. Game moves: yellow, or red/orange for a mistake/blunder. Your moves: blue.
+  // Highlight the last move: in the colour of its label once analysed (yellow before). Your own moves: blue.
   let lastMove: string | null = ply > 0 ? moves[ply - 1].uci : null
-  let tint = currentEval && ['INACCURACY', 'MISS', 'MISTAKE', 'BLUNDER'].includes(currentEval.classification)
-    ? `color-mix(in srgb, ${CLASSIFICATION[currentEval.classification].color} 60%, transparent)`
+  let tint = currentEval
+    ? `color-mix(in srgb, ${CLASSIFICATION[currentEval.classification].color} 55%, transparent)` // the label's colour
     : 'rgba(255, 214, 79, 0.55)'
   if (exploring) {
     lastMove = variation.moves[variation.index - 1].uci
@@ -278,6 +280,16 @@ export default function GamePage() {
       return
     }
     setVariation(playInVariation(variation, ply, move))
+  }
+
+  /** "Best move": go back before move p and play Stockfish's choice there instead, as your own line. */
+  async function showBest(p: number) {
+    const best = evalByPly.get(p)?.bestMoveUci
+    const before = p === 1 ? startFen : moves[p - 2].fenAfter
+    const move = best ? (await api.legalMoves(before)).find((m) => m.uci === best) : undefined
+    if (!move) return
+    setPly(p - 1)
+    setVariation({ fromPly: p - 1, moves: [move], index: 1 })
   }
 
   /** Retry: go back to just before the mistake. */
@@ -329,24 +341,27 @@ export default function GamePage() {
             <EvalBar whitePercent={barPly === 0 ? 50 : whiteWinPercent(barEval, barPly, startFen)}
                      label={barPly === 0 ? '0.0' : formatEval(barEval, barPly, startFen)} flipped={flipped} />
           )}
-          <div className="board">
-            <Chessboard options={{
-              id: 'game-board',
-              position: fen,
-              boardOrientation: flipped ? 'black' : 'white',
-              allowDragging: true,
-              canDragPiece: input.canDragPiece,
-              onPieceDrop: input.onPieceDrop,
-              onSquareClick: input.onSquareClick,   // tap a piece, then tap where it should go
-              onSquareMouseDown: input.onSquareMouseDown, // right-click marks a square, right-drag draws an arrow
-              onSquareMouseUp: input.onSquareMouseUp,
-              arrows,                                     // right-drag draws your own arrows on top
-              squareStyles: { ...squareStyles, ...input.inputStyles },
-              animationDurationInMs: 150,
-              ...boardColors,
-            }} />
-            {badge && <MoveBadge square={badge.square} flipped={flipped} {...badge.info} />}
-          </div>
+          <BoardFrame flipped={flipped}>
+            <div className="board">
+              <Chessboard options={{
+                id: 'game-board',
+                showNotation: false, // the coordinates are drawn outside the board (BoardFrame)
+                position: fen,
+                boardOrientation: flipped ? 'black' : 'white',
+                allowDragging: true,
+                canDragPiece: input.canDragPiece,
+                onPieceDrop: input.onPieceDrop,
+                onSquareClick: input.onSquareClick,   // tap a piece, then tap where it should go
+                onSquareMouseDown: input.onSquareMouseDown, // right-click marks a square, right-drag draws an arrow
+                onSquareMouseUp: input.onSquareMouseUp,
+                arrows,                                     // right-drag draws your own arrows on top
+                squareStyles: { ...squareStyles, ...input.inputStyles },
+                animationDurationInMs: 150,
+                ...boardColors,
+              }} />
+              {badge && <MoveBadge square={badge.square} flipped={flipped} {...badge.info} />}
+            </div>
+          </BoardFrame>
         </div>
         {strip(bottom)}
         {!variation && <p className="hint muted small">Tip: drag a piece, or tap it and then tap a square, to try your own move.</p>}
@@ -357,6 +372,7 @@ export default function GamePage() {
       {/* ----- right: one panel with tabs, like a game screen; the move buttons stay at its bottom ----- */}
       <aside className="side-column">
         <div className="game-panel">
+          <div className="panel-header"><span aria-hidden="true">⭐</span> Game Review</div>
           <div className="panel-tabs" role="tablist">
             {([['moves', 'Moves'], ['report', 'Report'], ['info', 'Info']] as const).map(([key, label]) => (
               <button key={key} role="tab" aria-selected={tab === key}
@@ -376,7 +392,8 @@ export default function GamePage() {
                   ? <VariationCard variation={variation} startFen={startFen} evaluation={variationEval}
                                    onSelect={(index) => setVariation({ ...variation, index })}
                                    onExit={() => setVariation(null)} />
-                  : <MoveInsight ply={ply} game={game} evaluation={currentEval} nextBest={nextBest} onRetry={() => startRetry(ply)} />}
+                  : <MoveInsight ply={ply} game={game} evaluation={currentEval} nextBest={nextBest} onRetry={() => startRetry(ply)}
+                                 onShowBest={() => void showBest(ply)} onNext={() => step(1)} />}
                 {total > 0 && (
                   <MoveList moves={moves} evals={evalByPly} currentPly={ply} onSelect={go}
                             title={game.opening ?? summary.openingEco} startsWithBlack={startFen.split(' ')[1] === 'b'} />
@@ -422,51 +439,71 @@ export default function GamePage() {
 }
 
 /** The box that explains the current move: its verdict and what was better. */
-function MoveInsight({ ply, game, evaluation, nextBest, onRetry }: {
+function MoveInsight({ ply, game, evaluation, nextBest, onRetry, onShowBest, onNext }: {
   ply: number
   game: GameDetail
   evaluation: MoveEval | undefined
   nextBest: MoveEval | undefined
   onRetry: () => void
+  onShowBest: () => void
+  onNext: () => void
 }) {
   if (ply === 0) {
     const noMoves = game.moves.length === 0   // a pasted FEN
     return (
-      <div className="card compact insight">
-        <strong>{noMoves ? 'Position from FEN' : 'Starting position'}</strong>
-        <span className="muted small">
-          {noMoves ? 'Drag a piece to start exploring. Stockfish evaluates every move you try.' : 'Use ← → or click a move.'}
-        </span>
+      <div className="coach">
+        <span className="coach-avatar" aria-hidden="true">♞</span>
+        <div className="bubble">
+          <strong>{noMoves ? 'Position from FEN' : "Let's review this game!"}</strong>
+          <span className="muted">
+            {noMoves ? 'Drag a piece to start exploring. Stockfish evaluates every move you try.' : 'Press → or Next to go through the moves.'}
+          </span>
+        </div>
       </div>
     )
   }
   const move = game.moves[ply - 1]
-  const white = moverOf(ply, game.startFen) === 'WHITE'
-  const number = `${Math.ceil(ply / 2)}${white ? '.' : '...'}`
-  const meta = evaluation ? CLASSIFICATION[evaluation.classification] : null
+  const kind = evaluation?.classification
+  const why = evaluation ? explain(evaluation, move.uci) : null
+  const better = evaluation?.bestMoveSan && evaluation.bestMoveUci !== move.uci
 
   return (
-    <div className="card compact insight" style={meta ? { borderLeftColor: meta.color } : undefined}>
-      <div className="insight-head">
-        <strong>{number} {move.san}</strong>
-        {meta && <span className="badge" style={{ background: meta.color }}>{meta.symbol} {meta.label}</span>}
-        {evaluation && <span className="eval-chip">{formatEval(evaluation, ply, game.startFen)}</span>}
+    <>
+      <div className="coach">
+        <span className="coach-avatar" aria-hidden="true">♞</span>
+        <div className="bubble">
+          <div className="bubble-head">
+            {kind && <ClassIcon kind={kind} size={20} />}
+            <span><strong>{move.san}</strong> {kind ? VERDICT[kind] : ''}</span>
+            {evaluation && <span className="eval-chip">{formatEval(evaluation, ply, game.startFen)}</span>}
+          </div>
+          {why && <span>{why}</span>}
+          {better && kind && !['BOOK', 'BRILLIANT', 'GREAT', 'BEST'].includes(kind) && (
+            <span>Best was <strong>{evaluation.bestMoveSan}</strong>
+              {evaluation.cpLoss ? <span className="muted"> (you lost {(evaluation.cpLoss / 100).toFixed(1)} pawns)</span> : null}
+            </span>
+          )}
+          {!evaluation && <span className="muted">Analyse the game to see how good each move was.</span>}
+        </div>
       </div>
-      {evaluation && explain(evaluation, move.uci) && <span className="small why">{explain(evaluation, move.uci)}</span>}
-      {evaluation && evaluation.bestMoveSan && evaluation.bestMoveUci !== move.uci
-        && !['BOOK', 'BRILLIANT', 'GREAT', 'BEST'].includes(evaluation.classification) && (
-        <span className="small">Best was <strong>{evaluation.bestMoveSan}</strong>
-          {evaluation.cpLoss ? <span className="muted"> (you lost {(evaluation.cpLoss / 100).toFixed(1)} pawns)</span> : null}
-        </span>
-      )}
-      {evaluation?.bestMoveUci && ['MISS', 'MISTAKE', 'BLUNDER'].includes(evaluation.classification) && (
-        <button className="btn small-btn retry-btn" onClick={onRetry}>↻ Retry: find a better move</button>
-      )}
+      <div className="coach-actions">
+        {better && <button className="btn" onClick={onShowBest}>★ Best move</button>}
+        {evaluation?.bestMoveUci && kind && ['MISS', 'MISTAKE', 'BLUNDER'].includes(kind) && (
+          <button className="btn" onClick={onRetry}>↻ Retry</button>
+        )}
+        {ply < game.moves.length && <button className="btn primary" onClick={onNext}>Next →</button>}
+      </div>
       {nextBest?.bestMoveSan && (
         <span className="muted small">Engine's move here: <strong className="best-text">{nextBest.bestMoveSan}</strong> (green arrow)</span>
       )}
-    </div>
+    </>
   )
+}
+
+/** "bxa7 is a great move", "Re1 is a blunder"… */
+const VERDICT: Record<string, string> = {
+  BOOK: 'is a book move', BRILLIANT: 'is brilliant', GREAT: 'is a great move', BEST: 'is best', GOOD: 'is a good move',
+  INACCURACY: 'is an inaccuracy', MISTAKE: 'is a mistake', MISS: 'is a miss', BLUNDER: 'is a blunder',
 }
 
 /** Start an analysis, show its progress, then a summary of mistakes per player. */
