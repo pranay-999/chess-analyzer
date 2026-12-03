@@ -45,6 +45,11 @@ public class EngineFactory {
         };
     }
 
+    /** Full-strength Stockfish for the analysis board's "top lines" (StockfishEngine.lines). */
+    public StockfishEngine openStockfishLines() {
+        return new StockfishEngine(stockfishPath, stockfishThreads, 20, 1);
+    }
+
     /** A weakened Stockfish for bots (skill 0..20). */
     public Engine openStockfish(int skillLevel) {
         return new StockfishEngine(stockfishPath, 1, skillLevel, 1);   // 1 thread, 1 line: bots don't need more

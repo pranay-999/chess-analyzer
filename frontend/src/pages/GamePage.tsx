@@ -7,6 +7,7 @@ import {
 import { CLASSIFICATION, explain, formatEval, moverOf, whiteWinPercent } from '../chess'
 import BoardFrame from '../components/BoardFrame'
 import ClassIcon from '../components/ClassIcon'
+import EngineLines from '../components/EngineLines'
 import EvalBar from '../components/EvalBar'
 import EvalGraph from '../components/EvalGraph'
 import KeyMoments from '../components/KeyMoments'
@@ -282,6 +283,14 @@ export default function GamePage() {
     setVariation(playInVariation(variation, ply, move))
   }
 
+  /** A clicked engine line: play it from the current position as your own variation. */
+  async function playEngineLine(uci: string[]) {
+    const steps = await api.playMoves(fen, uci)
+    let next = variation
+    for (const step of steps) next = playInVariation(next, ply, step)
+    if (next) setVariation(next)
+  }
+
   /** "Best move": go back before move p and play Stockfish's choice there instead, as your own line. */
   async function showBest(p: number) {
     const best = evalByPly.get(p)?.bestMoveUci
@@ -383,6 +392,8 @@ export default function GamePage() {
           <div className="panel-body">
             {tab === 'moves' && (
               <>
+                {/* Stockfish's top lines for the position on the board (hidden during Retry: no spoilers). */}
+                {!retrying && <EngineLines fen={fen} onPlay={(uci) => void playEngineLine(uci)} />}
                 {retrying
                   ? <RetryCard ply={retrying.ply} game={game} verdict={retrying.verdict}
                                onTryAgain={() => { setVariation(null); setRetry({ ply: retrying.ply, verdict: null }) }}

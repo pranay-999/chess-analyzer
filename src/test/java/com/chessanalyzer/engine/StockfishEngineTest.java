@@ -5,6 +5,7 @@ import org.junit.jupiter.api.condition.EnabledIf;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -75,6 +76,23 @@ class StockfishEngineTest {
             assertEquals(1, e.mate());
             assertTrue(e.hasSecond());
             assertNull(e.secondMate());
+        }
+    }
+
+    @Test
+    @EnabledIf("stockfishInstalled")
+    void givesTheTopLinesWithTheirContinuations() {
+        try (StockfishEngine engine = new StockfishEngine(STOCKFISH, 1, 20, 1)) {
+            var lines = engine.lines("6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1", 10, 3, List.of());
+            assertEquals(3, lines.size());
+            assertEquals("d1d8", lines.getFirst().pv().getFirst());   // Rd8# first
+            assertEquals(1, lines.getFirst().mate());
+            assertTrue(lines.get(1).pv().size() > 1, "a real line, not just one move");
+
+            // searchmoves: score only these two moves, best of them first.
+            var only = engine.lines("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", 8, 2, List.of("a2a3", "e2e4"));
+            assertEquals(2, only.size());
+            assertEquals("e2e4", only.getFirst().pv().getFirst());
         }
     }
 

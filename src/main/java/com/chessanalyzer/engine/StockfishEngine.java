@@ -4,6 +4,10 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.io.Writer;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -81,6 +85,47 @@ public class StockfishEngine implements Engine {
             }
         }
         throw new IllegalStateException("Stockfish stopped unexpectedly");
+    }
+
+    /**
+     * One of the engine's best lines: its score (white's view) and the moves it expects,
+     * starting with the move to play now ("principal variation", pv).
+     */
+    public record Line(Integer cp, Integer mate, List<String> pv) {
+    }
+
+    /**
+     * The {@code count} best lines in this position, best first, like an analysis board shows.
+     * {@code onlyMoves} (UCI, may be empty) restricts the search to those moves ("searchmoves"):
+     * that's how the opening database gets an evaluation for each of its moves in one search.
+     */
+    public List<Line> lines(String fen, int depth, int count, List<String> onlyMoves) {
+        send("setoption name MultiPV value " + count);
+        send("position fen " + fen);
+        send("go depth " + depth + (onlyMoves.isEmpty() ? "" : " searchmoves " + String.join(" ", onlyMoves)));
+        boolean whiteToMove = fen.split(" ")[1].equals("w");
+        Map<Integer, Line> best = new TreeMap<>();   // multipv number -> latest (deepest) line
+        String line;
+        while ((line = readLine()) != null) {
+            if (line.startsWith("info") && line.contains(" score ") && line.contains(" pv ")) {
+                int k = intAfter(line, "multipv", 1);
+                Integer[] score = score(line, whiteToMove);
+                List<String> pv = List.of(line.substring(line.indexOf(" pv ") + 4).trim().split(" "));
+                best.put(k, new Line(score[0], score[1], pv));
+            } else if (line.startsWith("bestmove")) {
+                return new ArrayList<>(best.values());
+            }
+        }
+        throw new IllegalStateException("Stockfish stopped unexpectedly");
+    }
+
+    /** The number after {@code word} in a UCI info line, e.g. "multipv 2" -> 2. */
+    private static int intAfter(String line, String word, int fallback) {
+        String[] tokens = line.split(" ");
+        for (int i = 0; i < tokens.length - 1; i++) {
+            if (tokens[i].equals(word)) return Integer.parseInt(tokens[i + 1]);
+        }
+        return fallback;
     }
 
     /** Single best line (as before), kept for the unit tests. */

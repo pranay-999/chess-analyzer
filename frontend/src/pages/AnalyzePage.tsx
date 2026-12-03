@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { api, type Color } from '../api'
+import OpeningExplorer from '../components/openings/OpeningExplorer'
 import { savedChessUsername } from '../prefs'
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
@@ -64,63 +65,69 @@ export default function AnalyzePage() {
   }
 
   return (
-    <section className="card">
+    <div className="analyze-page">
       <h1>Analysis board</h1>
-      <p className="muted">
-        Paste a <strong>PGN</strong> (a whole game), a <strong>FEN</strong> (one position), or a{' '}
-        <strong>Chess.com / Lichess game link</strong>. It opens on the board, where you can run Stockfish and
-        drag pieces to explore. Only finished games can be imported (fair-play rules).
-      </p>
+      {/* A free board: play moves for both sides; engine lines, opening name and the games database follow. */}
+      <OpeningExplorer initialPath={[]} />
 
-      <button className="btn primary paste-btn" onClick={pasteAndOpen} disabled={busy}>
-        📋 Paste from clipboard &amp; open
-      </button>
+      <section className="card">
+        <h2>Load a game or position</h2>
+        <p className="muted">
+          Paste a <strong>PGN</strong> (a whole game), a <strong>FEN</strong> (one position), or a{' '}
+          <strong>Chess.com / Lichess game link</strong>. It opens on the board, where you can run Stockfish and
+          drag pieces to explore. Only finished games can be imported (fair-play rules).
+        </p>
 
-      <textarea
-        className="paste-box"
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        placeholder={'https://www.chess.com/game/live/123456789\n\nor a PGN:  1. e4 e5 2. Nf3 Nc6 …\n\nor a FEN:  rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1'}
-        rows={9}
-        spellCheck={false}
-        aria-label="PGN, FEN or game link"
-      />
-
-      <div className="paste-actions">
-        <div className="segmented" role="radiogroup" aria-label="Your side">
-          <span className="muted small">I played</span>
-          {(['WHITE', 'BLACK'] as Color[]).map((c) => (
-            <button key={c} role="radio" aria-checked={color === c}
-                    className={`seg ${color === c ? 'active' : ''}`} onClick={() => setColor(c)}>
-              {c === 'WHITE' ? 'White' : 'Black'}
-            </button>
-          ))}
-        </div>
-        {kind && <span className="tag plain">Looks like a {kind}</span>}
-        <span className="spacer" />
-        <button className="btn" onClick={() => open(START_FEN)} disabled={busy}>Empty board</button>
-        <button className="btn primary" onClick={() => open(text)} disabled={busy || !kind}>
-          {busy ? <span className="spinner" /> : null} Open on board
+        <button className="btn primary paste-btn" onClick={pasteAndOpen} disabled={busy}>
+          📋 Paste from clipboard &amp; open
         </button>
-      </div>
 
-      {error && <p className="error">{error}</p>}
+        <textarea
+          className="paste-box"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder={'https://www.chess.com/game/live/123456789\n\nor a PGN:  1. e4 e5 2. Nf3 Nc6 …\n\nor a FEN:  rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1'}
+          rows={9}
+          spellCheck={false}
+          aria-label="PGN, FEN or game link"
+        />
 
-      <p className="muted small examples">
-        Try an example:{' '}
-        {EXAMPLES.map((ex) => (
-          <button key={ex.label} className="link-btn" onClick={() => setText(ex.text)}>{ex.label}</button>
-        ))}
-      </p>
+        <div className="paste-actions">
+          <div className="segmented" role="radiogroup" aria-label="Your side">
+            <span className="muted small">I played</span>
+            {(['WHITE', 'BLACK'] as Color[]).map((c) => (
+              <button key={c} role="radio" aria-checked={color === c}
+                      className={`seg ${color === c ? 'active' : ''}`} onClick={() => setColor(c)}>
+                {c === 'WHITE' ? 'White' : 'Black'}
+              </button>
+            ))}
+          </div>
+          {kind && <span className="tag plain">Looks like a {kind}</span>}
+          <span className="spacer" />
+          <button className="btn" onClick={() => open(START_FEN)} disabled={busy}>Empty board</button>
+          <button className="btn primary" onClick={() => open(text)} disabled={busy || !kind}>
+            {busy ? <span className="spinner" /> : null} Open on board
+          </button>
+        </div>
 
-      <details className="phone-help">
-        <summary>Using the Chess.com or Lichess phone app?</summary>
-        <p><strong>Android:</strong> open this site in Chrome → menu ⋮ → <em>Install app</em>. Then, after a game,
-          tap <em>Share</em> in the Chess.com app and pick <strong>Chess Analyzer</strong>: the analysis opens directly.</p>
-        <p><strong>iPhone:</strong> in the Chess.com app tap <em>Share → Copy PGN</em> (or copy the game link), come
-          here and tap <strong>📋 Paste from clipboard</strong>. Tip: Safari → Share → <em>Add to Home Screen</em> makes
-          this one tap from your home screen.</p>
-      </details>
-    </section>
+        {error && <p className="error">{error}</p>}
+
+        <p className="muted small examples">
+          Try an example:{' '}
+          {EXAMPLES.map((ex) => (
+            <button key={ex.label} className="link-btn" onClick={() => setText(ex.text)}>{ex.label}</button>
+          ))}
+        </p>
+
+        <details className="phone-help">
+          <summary>Using the Chess.com or Lichess phone app?</summary>
+          <p><strong>Android:</strong> open this site in Chrome → menu ⋮ → <em>Install app</em>. Then, after a game,
+            tap <em>Share</em> in the Chess.com app and pick <strong>Chess Analyzer</strong>: the analysis opens directly.</p>
+          <p><strong>iPhone:</strong> in the Chess.com app tap <em>Share → Copy PGN</em> (or copy the game link), come
+            here and tap <strong>📋 Paste from clipboard</strong>. Tip: Safari → Share → <em>Add to Home Screen</em> makes
+            this one tap from your home screen.</p>
+        </details>
+      </section>
+    </div>
   )
 }

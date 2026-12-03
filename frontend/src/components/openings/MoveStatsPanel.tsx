@@ -1,9 +1,10 @@
 // The "database" table under the Explore board: for the position on the board, how often each
-// move was played and how those games ended, from Lichess, master games or this app's own games,
-// filtered by rating. Stockfish's best move sits on top. Click a move to play it.
+// move was played, Stockfish's evaluation of it, and how those games ended, from Lichess, master
+// games or this app's own games, filtered by rating. Click a move to play it.
 
 import { useEffect, useState } from 'react'
-import { api, type LegalMove, type MoveStats, type MoveStatsSource, type PositionEval } from '../../api'
+import { api, type EngineLine, type LegalMove, type MoveStats, type MoveStatsSource } from '../../api'
+import { formatScore, scoreClass } from '../../chess'
 import type { PathMove } from './OpeningExplorer'
 
 const BANDS = [0, 1000, 1200, 1400, 1600, 1800, 2000, 2200, 2500] // Lichess's rating bands (start of each)
@@ -39,7 +40,7 @@ export default function MoveStatsPanel({ fen, legal, onPlay }: {
   const [speeds, setSpeeds] = useState<string[]>(() => load('stats.speeds', ['blitz', 'rapid']))
   const [stats, setStats] = useState<{ key: string; data: MoveStats } | null>(null)
   const [error, setError] = useState<{ key: string; message: string } | null>(null)
-  const [best, setBest] = useState<{ fen: string; eval: PositionEval } | null>(null)
+  const [evals, setEvals] = useState<{ key: string; lines: EngineLine[] } | null>(null)
 
   const key = [fen, source, bands.join(','), speeds.join(',')].join('|')
 
@@ -53,14 +54,21 @@ export default function MoveStatsPanel({ fen, legal, onPlay }: {
     }
   }, [key, fen, source, bands, speeds])
 
-  // Stockfish's best move for this position (shown above the table, like a database's "engine" line).
+  // Stockfish's opinion of each listed move: ONE search restricted to those moves ("searchmoves").
+  // (The moves travel as one string so the effect re-runs only when the LIST changes, not on every draw.)
+  const shownCsv = stats?.key === key ? stats.data.moves.slice(0, 8).map((m) => m.uci).join(',') : ''
+  const evalKey = fen + '|' + shownCsv
   useEffect(() => {
+    if (!shownCsv) return
+    const moves = shownCsv.split(',')
     let cancelled = false
-    api.evaluatePosition(fen, 'stockfish', 16).then((e) => !cancelled && setBest({ fen, eval: e })).catch(() => {})
+    api.engineLines(fen, 12, moves.length, moves)
+      .then((lines) => !cancelled && setEvals({ key: fen + '|' + shownCsv, lines }))
+      .catch(() => {})
     return () => {
       cancelled = true
     }
-  }, [fen])
+  }, [fen, shownCsv])
 
   function choose(next: MoveStatsSource) {
     setSource(next)
@@ -84,8 +92,7 @@ export default function MoveStatsPanel({ fen, legal, onPlay }: {
   const data = stats?.key === key ? stats.data : null
   const failed = error?.key === key && !data ? error.message : null
   const total = data ? data.white + data.draws + data.black : 0
-  const engine = best?.fen === fen ? best.eval : null
-  const score = engine ? (engine.mate !== null ? `M${Math.abs(engine.mate)}` : `${(engine.cp ?? 0) > 0 ? '+' : ''}${((engine.cp ?? 0) / 100).toFixed(1)}`) : null
+  const evalOf = new Map((evals?.key === evalKey ? evals.lines : []).map((l) => [l.uci[0], l]))
 
   return (
     <section className="card compact move-stats" aria-label="Move statistics">
@@ -116,14 +123,6 @@ export default function MoveStatsPanel({ fen, legal, onPlay }: {
         </div>
       )}
 
-      {engine?.bestMoveSan && (
-        <button className="engine-line" onClick={() => engine.bestMoveUci && play(engine.bestMoveUci)}>
-          <span className="eval-chip">{score}</span>
-          <span>Best move (Stockfish): <strong className="best-text">{engine.bestMoveSan}</strong></span>
-          <span className="muted small">depth {engine.depth}</span>
-        </button>
-      )}
-
       {failed ? (
         <div className="stats-message">
           <p className="small">{failed}</p>
@@ -143,12 +142,15 @@ export default function MoveStatsPanel({ fen, legal, onPlay }: {
         <div className="stats-table-wrap">
           <table className="stats-table">
             <thead>
-              <tr><th>Move</th><th className="num">Games</th><th>White / Draw / Black</th><th className="num">Avg</th></tr>
+              <tr><th>Move</th><th>Eval</th><th className="num">Games</th><th>White / Draw / Black</th><th className="num">Avg</th></tr>
             </thead>
             <tbody>
               {data.moves.map((m) => (
                 <tr key={m.uci} onClick={() => play(m.uci)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && play(m.uci)}>
                   <td><strong>{m.san}</strong></td>
+                  <td>{evalOf.has(m.uci)
+                    ? <span className={scoreClass(evalOf.get(m.uci)!.cp, evalOf.get(m.uci)!.mate)}>{formatScore(evalOf.get(m.uci)!.cp, evalOf.get(m.uci)!.mate)}</span>
+                    : <span className="muted small">…</span>}</td>
                   <td className="num">{m.games.toLocaleString()} <span className="muted small">{pct(m.games, total)}%</span></td>
                   <td><WdlBar white={m.white} draws={m.draws} black={m.black} /></td>
                   <td className="num muted small">{m.averageRating ?? '–'}</td>
@@ -156,6 +158,7 @@ export default function MoveStatsPanel({ fen, legal, onPlay }: {
               ))}
               <tr className="total-row">
                 <td>Σ</td>
+                <td />
                 <td className="num">{total.toLocaleString()}</td>
                 <td><WdlBar white={data.white} draws={data.draws} black={data.black} /></td>
                 <td />

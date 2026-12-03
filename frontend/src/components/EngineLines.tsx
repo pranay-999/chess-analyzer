@@ -1,0 +1,87 @@
+// The engine panel of an analysis board: Stockfish's 3 best lines for the side to move, each with
+// its evaluation and the moves it expects. Click a move in a line to play the line up to there.
+
+import { useEffect, useState } from 'react'
+import { api, type EngineLine } from '../api'
+import { formatScore, scoreClass } from '../chess'
+
+const DEPTH = 16
+
+function loadOn(): boolean {
+  try {
+    return localStorage.getItem('engine.lines') !== 'off'
+  } catch {
+    return true
+  }
+}
+
+export default function EngineLines({ fen, onPlay }: {
+  fen: string
+  onPlay: (uci: string[]) => void // the line's moves up to (and including) the clicked one
+}) {
+  const [on, setOn] = useState(loadOn)
+  const [result, setResult] = useState<{ fen: string; lines: EngineLine[] } | null>(null)
+  const [failed, setFailed] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!on) return
+    let cancelled = false
+    // Wait a moment first: stepping quickly through moves shouldn't start a search for every position.
+    const timer = setTimeout(() => {
+      api.engineLines(fen, DEPTH, 3)
+        .then((lines) => { if (!cancelled) { setResult({ fen, lines }); setFailed(null) } })
+        .catch((e: Error) => !cancelled && setFailed(e.message))
+    }, 250)
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
+  }, [fen, on])
+
+  function toggle() {
+    const next = !on
+    setOn(next)
+    try {
+      localStorage.setItem('engine.lines', next ? 'on' : 'off')
+    } catch {
+      // not remembered, that's fine
+    }
+  }
+
+  const lines = result?.fen === fen ? result.lines : null
+  const [, side, , , , full] = fen.split(' ')
+  const startNumber = Number(full) || 1
+  const whiteToMove = side === 'w'
+
+  return (
+    <section className="engine-lines" aria-label="Engine lines">
+      <div className="engine-head">
+        <label className="switch">
+          <input type="checkbox" checked={on} onChange={toggle} />
+          <span>Engine</span>
+        </label>
+        <span className="muted small">{on ? `Stockfish · depth ${DEPTH}` : 'off'}</span>
+      </div>
+      {on && (failed ? <p className="muted small">{failed}</p>
+        : !lines ? <p className="muted small engine-wait"><span className="spinner inline" /> Thinking…</p>
+          : lines.length === 0 ? <p className="muted small">No legal moves: the game is over here.</p>
+            : lines.map((line, i) => (
+              <div key={i} className="engine-line-row">
+                <span className={scoreClass(line.cp, line.mate)}>{formatScore(line.cp, line.mate)}</span>
+                <span className="pv">
+                  {line.san.map((san, j) => {
+                    const white = whiteToMove ? j % 2 === 0 : j % 2 === 1
+                    const number = startNumber + Math.floor((j + (whiteToMove ? 0 : 1)) / 2)
+                    const label = white ? `${number}. ` : j === 0 ? `${number}… ` : ''
+                    return (
+                      <button key={j} className="pv-move" onClick={() => onPlay(line.uci.slice(0, j + 1))}>
+                        {label && <span className="muted">{label}</span>}{san}
+                      </button>
+                    )
+                  })}
+                </span>
+              </div>
+            )))}
+    </section>
+  )
+}

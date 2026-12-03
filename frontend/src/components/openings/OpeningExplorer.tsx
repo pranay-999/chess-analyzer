@@ -11,6 +11,7 @@ import { useBoardInput } from '../../boardInput'
 import { numberedMoves } from '../../chess'
 import { useTheme } from '../../theme'
 import BoardFrame from '../BoardFrame'
+import EngineLines from '../EngineLines'
 import NavButtons from '../NavButtons'
 import MoveStatsPanel from './MoveStatsPanel'
 
@@ -28,8 +29,8 @@ const ARROWS = ['rgba(46, 157, 79, 0.9)', 'rgba(46, 157, 79, 0.55)', 'rgba(46, 1
 
 export default function OpeningExplorer({ initialPath, onPractise, onSaved }: {
   initialPath: PathMove[]
-  onPractise: (san: string[], color: Color, name: string | null) => void
-  onSaved: () => void // a line was added to the repertoire (so the page reloads its list)
+  onPractise?: (san: string[], color: Color, name: string | null) => void // absent = no practice buttons
+  onSaved?: () => void // a line was added to the repertoire (so the page reloads its list)
 }) {
   const { boardColors } = useTheme()
   const { user } = useAuth()
@@ -71,9 +72,19 @@ export default function OpeningExplorer({ initialPath, onPractise, onSaved }: {
 
   /** Adds a move after the current one (dropping any moves that came after it). */
   function play(move: PathMove) {
-    setPath([...path.slice(0, index), move])
-    setIndex(index + 1)
+    playAll([move])
+  }
+
+  function playAll(moves: PathMove[]) {
+    setPath([...path.slice(0, index), ...moves])
+    setIndex(index + moves.length)
     setMessage(null)
+  }
+
+  /** A clicked engine line: the server plays it from here and sends back every position. */
+  async function playLine(uci: string[]) {
+    const steps = await api.playMoves(fen, uci)
+    playAll(steps.map((m) => ({ san: m.san, uci: m.uci, fenAfter: m.fenAfter })))
   }
 
   async function openLine(line: OpeningLine) {
@@ -89,7 +100,7 @@ export default function OpeningExplorer({ initialPath, onPractise, onSaved }: {
     try {
       const line = await api.addToRepertoire(san, color)
       setMessage(`Saved to your repertoire as ${color === 'WHITE' ? 'White' : 'Black'}: ${line.name ?? san.join(' ')}`)
-      onSaved()
+      onSaved?.()
     } catch (e) {
       setMessage((e as Error).message)
     }
@@ -143,6 +154,8 @@ export default function OpeningExplorer({ initialPath, onPractise, onSaved }: {
       <aside className="side-column">
         <div className="game-panel">
           <div className="panel-body">
+            <EngineLines fen={fen} onPlay={(uci) => void playLine(uci)} />
+
             <label className="opening-search">
               <span className="muted small">Find an opening by name or ECO code</span>
               <input id="opening-search" type="search" value={query} placeholder="e.g. Sicilian Najdorf, Italian, B90"
@@ -194,10 +207,12 @@ export default function OpeningExplorer({ initialPath, onPractise, onSaved }: {
             {index > 0 && (
               <div className="opening-actions">
                 <span className="muted small">Learn this line ({index} {index === 1 ? 'move' : 'moves'})</span>
-                <div className="row-buttons">
-                  <button className="btn primary" onClick={() => onPractise(san, 'WHITE', info?.name ?? null)}>Practise as White</button>
-                  <button className="btn primary" onClick={() => onPractise(san, 'BLACK', info?.name ?? null)}>Practise as Black</button>
-                </div>
+                {onPractise && (
+                  <div className="row-buttons">
+                    <button className="btn primary" onClick={() => onPractise(san, 'WHITE', info?.name ?? null)}>Practise as White</button>
+                    <button className="btn primary" onClick={() => onPractise(san, 'BLACK', info?.name ?? null)}>Practise as Black</button>
+                  </div>
+                )}
                 {user ? (
                   <div className="row-buttons">
                     <button className="btn" onClick={() => void save('WHITE')}>+ Repertoire (White)</button>

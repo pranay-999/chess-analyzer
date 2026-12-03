@@ -81,6 +81,14 @@ export interface LegalMove {
   fenAfter: string
 }
 
+/** One engine line: score (White's view) and the moves it expects, the first one to play now. */
+export interface EngineLine {
+  cp: number | null
+  mate: number | null
+  san: string[]
+  uci: string[]
+}
+
 export interface PositionEval {
   cp: number | null // white's view
   mate: number | null
@@ -394,6 +402,13 @@ export const api = {
     request<LegalMove[]>(`/api/positions/moves?fen=${encodeURIComponent(fen)}`),
 
   /** Ask an engine about any position, e.g. one you reached by moving pieces yourself. */
+  /** Stockfish's best lines here (optionally scoring only `moves`, given as UCI). */
+  engineLines: (fen: string, depth: number, lines: number, moves: string[] = []) =>
+    request<EngineLine[]>(`/api/positions/lines?fen=${encodeURIComponent(fen)}&depth=${depth}&lines=${lines}`
+      + (moves.length ? `&moves=${moves.join(',')}` : '')),
+  /** Plays UCI moves from a position; every step with its SAN and the position after it. */
+  playMoves: (fen: string, uci: string[]) =>
+    request<LegalMove[]>(`/api/positions/play?fen=${encodeURIComponent(fen)}&moves=${uci.join(',')}`),
   evaluatePosition: (fen: string, engine: EngineName, depth: number) =>
     request<PositionEval>(`/api/positions/eval?fen=${encodeURIComponent(fen)}&engine=${engine}&depth=${depth}`),
 

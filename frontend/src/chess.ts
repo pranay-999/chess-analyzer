@@ -78,3 +78,16 @@ export function explain(e: MoveEval, playedUci: string): string | null {
 export function numberedMoves(san: string[]): string {
   return san.map((m, i) => (i % 2 === 0 ? `${i / 2 + 1}. ${m}` : m)).join(' ')
 }
+
+/** "+0.28", "-1.40", "M3", "-M2" (always from White's side, like the eval bar). */
+export function formatScore(cp: number | null, mate: number | null): string {
+  if (mate !== null) return mate > 0 ? `M${mate}` : `-M${-mate}`
+  const pawns = (cp ?? 0) / 100
+  return (pawns > 0 ? '+' : '') + pawns.toFixed(2)
+}
+
+/** White's chip when White is better, a dark chip when Black is. */
+export function scoreClass(cp: number | null, mate: number | null): string {
+  const white = mate !== null ? mate > 0 : (cp ?? 0) >= 0
+  return white ? 'score white' : 'score black'
+}

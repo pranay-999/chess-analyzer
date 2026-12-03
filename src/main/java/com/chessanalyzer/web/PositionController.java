@@ -31,6 +31,25 @@ public class PositionController {
         return positions.legalMoves(fen);
     }
 
+    /**
+     * GET /api/positions/lines?fen=...&depth=16&lines=3 — Stockfish's best lines with their continuations.
+     * Add &moves=e2e4,d2d4 to score only those moves (the opening database's eval column).
+     */
+    @GetMapping("/lines")
+    public List<PositionService.EngineLine> lines(@RequestParam String fen,
+                                                  @RequestParam(defaultValue = "16") int depth,
+                                                  @RequestParam(defaultValue = "3") int lines,
+                                                  @RequestParam(defaultValue = "") String moves) {
+        List<String> only = moves.isBlank() ? List.of() : List.of(moves.split(","));
+        return positions.lines(fen, depth, lines, only);
+    }
+
+    /** GET /api/positions/play?fen=...&moves=e7e5,g1f3 — play a line; every step with SAN and position. */
+    @GetMapping("/play")
+    public List<LegalMove> play(@RequestParam String fen, @RequestParam String moves) {
+        return positions.play(fen, moves.isBlank() ? List.of() : List.of(moves.split(",")));
+    }
+
     /** GET /api/positions/eval?fen=...&engine=stockfish&depth=14 — engine opinion on one position. */
     @GetMapping("/eval")
     public PositionEval evaluate(@RequestParam String fen,
