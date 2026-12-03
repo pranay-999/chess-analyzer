@@ -23,6 +23,7 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.RestClient;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -60,7 +61,8 @@ import static org.mockito.Mockito.when;
 @Testcontainers
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {"my-engine.max-depth=2", "my-engine.time-limit-ms=500",   // keep the engine quick
-                "chess.scheduling.enabled=false"})
+                "chess.scheduling.enabled=false",
+                "lichess.explorer-token="})   // no token, whatever is set on this machine
 class AppIntegrationTest {
 
     @Container
@@ -107,6 +109,23 @@ class AppIntegrationTest {
         GameDetail game = http.get().uri("/api/games/{id}", summary.id()).retrieve().body(GameDetail.class);
         assertEquals(7, game.moves().size());
         assertEquals("h5f7", game.moves().getLast().uci());
+
+        // 3b. Move statistics from the app's own games: after 1. e4 e5 2. Bc4 Nc6 3. Qh5 (only in this game),
+        //     the one game continued 3... Nf6 and White won.
+        Map<?, ?> stats = http.get().uri(uri -> uri.path("/api/openings/stats").queryParam("source", "games")
+                        .queryParam("fen", game.moves().get(4).fenAfter()).build())
+                .retrieve().body(Map.class);
+        List<?> next = (List<?>) stats.get("moves");
+        assertEquals(1, next.size());
+        assertEquals("Nf6", ((Map<?, ?>) next.getFirst()).get("san"));
+        assertEquals(1, ((Number) stats.get("white")).intValue());
+
+        // The Lichess database without a token: 503 with a message saying how to switch it on.
+        HttpServerErrorException noToken = assertThrows(HttpServerErrorException.class, () -> http.get()
+                .uri(uri -> uri.path("/api/openings/stats").queryParam("source", "lichess")
+                        .queryParam("fen", game.startFen()).build())
+                .retrieve().body(String.class));
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, noToken.getStatusCode());
 
         // 4. Analyse it with our own engine (fast, and no Stockfish needed on the test machine).
         ResponseEntity<AnalysisView> started = http.post()

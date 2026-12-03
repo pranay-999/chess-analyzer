@@ -12,6 +12,7 @@ import { numberedMoves } from '../../chess'
 import { useTheme } from '../../theme'
 import BoardFrame from '../BoardFrame'
 import NavButtons from '../NavButtons'
+import MoveStatsPanel from './MoveStatsPanel'
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
 
@@ -136,6 +137,7 @@ export default function OpeningExplorer({ initialPath, onPractise, onSaved }: {
           </div>
         </BoardFrame>
         <p className="hint muted small">Green arrows = the book moves here (darkest = most played). Drag any move to try your own.</p>
+        <MoveStatsPanel fen={fen} legal={legal && legal.fen === fen ? legal.moves : null} onPlay={play} />
       </div>
 
       <aside className="side-column">

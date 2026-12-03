@@ -30,7 +30,10 @@ environment variables, and its session cookie is `Secure; HttpOnly; SameSite=Lax
 3. **New → Blueprint** → pick `chess-analyzer` → Render reads `render.yaml` → **Apply**.
    It creates the database and the web service. The first build takes ~10 minutes
    (Maven and npm download everything once).
-4. Open the service's URL. Check `https://<your-app>.onrender.com/api/health` answers `"status":"UP"`.
+4. **Optional: Lichess move statistics.** In the service's **Environment** tab, set `LICHESS_TOKEN` to a
+   personal token from lichess.org/account/oauth/token (no permissions needed). Without it, the Openings
+   page's statistics still work from the app's own games.
+5. Open the service's URL. Check `https://<your-app>.onrender.com/api/health` answers `"status":"UP"`.
    Flyway creates all tables on first start, so the database starts empty: sync your Chess.com games again.
 
 ## After deploying

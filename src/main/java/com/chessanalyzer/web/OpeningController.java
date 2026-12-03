@@ -1,6 +1,8 @@
 package com.chessanalyzer.web;
 
 import com.chessanalyzer.chess.Color;
+import com.chessanalyzer.opening.MoveStatsService;
+import com.chessanalyzer.opening.MoveStatsService.MoveStats;
 import com.chessanalyzer.opening.OpeningService;
 import com.chessanalyzer.opening.OpeningService.LineDetail;
 import com.chessanalyzer.opening.OpeningService.LineSummary;
@@ -32,10 +34,12 @@ public class OpeningController {
 
     private final OpeningService openings;
     private final RepertoireService repertoire;
+    private final MoveStatsService moveStats;
 
-    public OpeningController(OpeningService openings, RepertoireService repertoire) {
+    public OpeningController(OpeningService openings, RepertoireService repertoire, MoveStatsService moveStats) {
         this.openings = openings;
         this.repertoire = repertoire;
+        this.moveStats = moveStats;
     }
 
     /** GET /api/openings?q=sicilian najdorf — named lines matching every word (or an ECO code like B90). */
@@ -55,6 +59,21 @@ public class OpeningController {
     @GetMapping("/api/openings/position")
     public PositionInfo position(@RequestParam String fen) {
         return openings.position(fen);
+    }
+
+    /**
+     * GET /api/openings/stats?fen=...&source=lichess&ratings=1600,1800&speeds=blitz,rapid
+     * How often each move was played here and how those games ended.
+     * source = lichess | masters | games (the games stored in this app).
+     */
+    @GetMapping("/api/openings/stats")
+    public MoveStats stats(@RequestParam String fen,
+                           @RequestParam(defaultValue = "games") String source,
+                           @RequestParam(defaultValue = "") String ratings,
+                           @RequestParam(defaultValue = "") String speeds) {
+        MoveStatsService.Source db = MoveStatsService.Source.valueOf(source.toUpperCase(java.util.Locale.ROOT));  // bad name -> 400
+        List<String> speedList = speeds.isBlank() ? List.of() : List.of(speeds.split(","));
+        return moveStats.stats(fen, db, MoveStatsService.parseBands(ratings), speedList);
     }
 
     /** GET /api/openings/report?player=edward_nova — your openings and where you leave theory. */

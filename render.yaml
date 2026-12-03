@@ -11,6 +11,8 @@ services:
     envVars:
       - key: SPRING_PROFILES_ACTIVE
         value: prod                  # loads application-prod.yml
+      - key: LICHESS_TOKEN             # your personal Lichess token (move statistics); Render asks for it
+        sync: false                    # "sync: false" = a secret you type into the dashboard, never stored in Git
       - key: JAVA_TOOL_OPTIONS
         value: -XX:MaxRAMPercentage=75 -XX:+UseSerialGC   # fit the JVM into a small container
       # Database connection, filled in automatically from the database below:

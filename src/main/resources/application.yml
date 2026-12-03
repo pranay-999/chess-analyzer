@@ -45,6 +45,11 @@ stockfish:
   path: /usr/games/stockfish
   threads: 2          # CPU threads per Stockfish process
 
+lichess:
+  # Personal token for the Lichess opening explorer (move statistics). Never put the token itself
+  # in this file: set the environment variable LICHESS_TOKEN instead. Empty = only "App games" works.
+  explorer-token: ${LICHESS_TOKEN:}
+
 my-engine:            # our own engine (Phase 6)
   max-depth: 5        # deeper requests are capped to this
   time-limit-ms: 1500 # max thinking time per position; it answers with the last finished depth

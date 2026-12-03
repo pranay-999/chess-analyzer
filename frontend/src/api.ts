@@ -317,6 +317,29 @@ export interface OpeningReport {
   openings: OpeningFamilyReport[]
 }
 
+/** lichess = millions of Lichess games, masters = master games, games = the games stored in this app */
+export type MoveStatsSource = 'lichess' | 'masters' | 'games'
+
+export interface MoveStat {
+  uci: string
+  san: string
+  games: number
+  white: number // games White won after this move
+  draws: number
+  black: number
+  averageRating: number | null
+}
+
+export interface MoveStats {
+  source: string
+  white: number
+  draws: number
+  black: number
+  moves: MoveStat[]
+  opening: string | null
+  lichessAvailable: boolean
+}
+
 export interface RepertoireLine {
   id: number
   name: string | null
@@ -410,6 +433,9 @@ export const api = {
   replayOpening: (san: string[]) =>
     request<OpeningReplay>(`/api/openings/replay?moves=${encodeURIComponent(san.join(' '))}`),
   openingPosition: (fen: string) => request<OpeningPosition>(`/api/openings/position?fen=${encodeURIComponent(fen)}`),
+  moveStats: (fen: string, source: MoveStatsSource, ratings: number[], speeds: string[]) =>
+    request<MoveStats>(`/api/openings/stats?fen=${encodeURIComponent(fen)}&source=${source}`
+      + `&ratings=${ratings.join(',')}&speeds=${speeds.join(',')}`),
   openingReport: (player: string) => request<OpeningReport>(`/api/openings/report?player=${encodeURIComponent(player)}`),
   repertoire: () => request<RepertoireLine[]>('/api/repertoire'),
   addToRepertoire: (san: string[], color: Color) =>

@@ -3,6 +3,7 @@ package com.chessanalyzer.web;
 import com.chessanalyzer.analysis.AnalysisNotFoundException;
 import com.chessanalyzer.chesscom.PlayerNotFoundException;
 import com.chessanalyzer.game.GameNotFoundException;
+import com.chessanalyzer.lichess.LichessExplorerClient;
 import com.chessanalyzer.online.OnlineGameNotFoundException;
 import com.chessanalyzer.user.UsernameTakenException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
@@ -47,6 +48,12 @@ public class ApiExceptionHandler {
         String detail = e instanceof UsernameTakenException ? e.getMessage()
                 : "Someone else changed this game at the same moment. Please try again.";
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, detail);
+    }
+
+    /** 503: the Lichess opening explorer isn't usable right now (no token, refused, or down). */
+    @ExceptionHandler(LichessExplorerClient.ExplorerUnavailableException.class)
+    public ProblemDetail unavailable(LichessExplorerClient.ExplorerUnavailableException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
     }
 
     /** e.g. /api/games/abc (not a number) or ?page=-1 */
