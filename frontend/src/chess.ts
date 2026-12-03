@@ -73,3 +73,8 @@ export function explain(e: MoveEval, playedUci: string): string | null {
         e.classification === 'INACCURACY' ? '10–20% = inaccuracy' : e.classification === 'MISTAKE' ? '20–30% = mistake' : '30% or more = blunder'}).`
   }
 }
+
+/** ["e4", "c5", "Nf3"] -> "1. e4 c5 2. Nf3" (lines from the starting position). */
+export function numberedMoves(san: string[]): string {
+  return san.map((m, i) => (i % 2 === 0 ? `${i / 2 + 1}. ${m}` : m)).join(' ')
+}

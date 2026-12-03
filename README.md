@@ -29,6 +29,8 @@ Built with **Java 21 · Spring Boot 4 · PostgreSQL · React + TypeScript · Doc
   skill. The server validates every move and detects checkmate, stalemate, repetition, the 50-move
   rule and insufficient material; finished games open in the analyser with one click.
   **Pre-moves**: queue your next move while the bot or your online opponent is thinking.
+- **Learn openings**: explore ~3,500 named lines as a tree, practise them from memory, keep a
+  repertoire that comes back on a schedule, and see where *your* games leave the book.
 - **Puzzles from your own mistakes**: every Mistake/Blunder you make (Stockfish-analysed) becomes a puzzle,
   scheduled with **spaced repetition**. Equally good alternative answers are accepted after a Stockfish check.
 - **Stats dashboard**: score by colour, time control and opening; rating and accuracy by month; where your

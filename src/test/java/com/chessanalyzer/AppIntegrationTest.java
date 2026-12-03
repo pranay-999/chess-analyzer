@@ -28,6 +28,8 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import java.time.YearMonth;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -65,7 +67,10 @@ class AppIntegrationTest {
     @ServiceConnection
     static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:17");
 
-    private static final String ARCHIVE = "https://api.chess.com/pub/player/alice/games/2026/11";
+    // The CURRENT month: a re-sync only fetches archives from the month of the last sync onward,
+    // so a fixed month (e.g. 2026/11) would silently be skipped once the calendar moves past it.
+    private static final String ARCHIVE = "https://api.chess.com/pub/player/alice/games/"
+            + YearMonth.now(ZoneOffset.UTC).toString().replace('-', '/');
 
     @MockitoBean
     ChessComClient chessCom;

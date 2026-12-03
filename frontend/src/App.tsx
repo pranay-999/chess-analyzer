@@ -10,6 +10,7 @@ import HomePage from './pages/HomePage'
 import ImportPage from './pages/ImportPage'
 import LoginPage from './pages/LoginPage'
 import OnlineGamePage from './pages/OnlineGamePage'
+import OpeningsPage from './pages/OpeningsPage'
 import OnlinePage from './pages/OnlinePage'
 import PlayPage from './pages/PlayPage'
 import PuzzlesPage from './pages/PuzzlesPage'
@@ -29,6 +30,7 @@ export default function App() {
         <nav className="topnav">
           <NavLink to="/" end><span className="nav-icon" aria-hidden="true">📂</span>My games</NavLink>
           <NavLink to="/stats"><span className="nav-icon" aria-hidden="true">📊</span>Stats</NavLink>
+          <NavLink to="/openings"><span className="nav-icon" aria-hidden="true">📖</span>Openings</NavLink>
           <NavLink to="/puzzles"><span className="nav-icon" aria-hidden="true">🧩</span>Puzzles</NavLink>
           <NavLink to="/play"><span className="nav-icon" aria-hidden="true">♟️</span>Play</NavLink>
           <NavLink to="/online"><span className="nav-icon" aria-hidden="true">🌐</span>Online</NavLink>
@@ -57,6 +59,7 @@ export default function App() {
             <Route path="/import" element={<ImportPage />} />
             <Route path="/play" element={<PlayPage />} />
             <Route path="/puzzles" element={<PuzzlesPage />} />
+            <Route path="/openings" element={<OpeningsPage />} />
             <Route path="/stats" element={<StatsPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/online" element={<RequireLogin><OnlinePage /></RequireLogin>} />

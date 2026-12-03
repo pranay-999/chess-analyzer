@@ -258,6 +258,78 @@ async function request<T>(url: string, init: RequestInit = {}): Promise<T> {
   return (text ? JSON.parse(text) : undefined) as T
 }
 
+// ---- openings ----
+export interface OpeningLine {
+  id: number
+  eco: string
+  name: string // "Sicilian Defense: Najdorf Variation"
+  san: string[] // moves from the start
+}
+
+export interface OpeningReplay {
+  eco: string | null
+  name: string | null // the most specific opening the moves reach (null = none)
+  moves: MoveView[]
+}
+
+export interface OpeningContinuation {
+  uci: string
+  san: string
+  fenAfter: string
+  name: string // where this book move leads
+  eco: string
+  lines: number // how many named lines go this way (a rough "how main" score)
+}
+
+export interface OpeningPosition {
+  fen: string
+  inBook: boolean
+  name: string | null
+  eco: string | null
+  continuations: OpeningContinuation[]
+}
+
+export interface OpeningDeviation {
+  fen: string // the position before your move
+  san: string[] // the moves that led there
+  ply: number
+  played: string
+  bookMoves: string[]
+  times: number
+  exampleGameId: number
+  opening: string
+}
+
+export interface OpeningFamilyReport {
+  family: string
+  eco: string
+  games: number
+  wins: number
+  draws: number
+  losses: number
+  averageBookMoves: number
+  yourDeviations: OpeningDeviation[]
+}
+
+export interface OpeningReport {
+  player: string
+  gamesLookedAt: number
+  openings: OpeningFamilyReport[]
+}
+
+export interface RepertoireLine {
+  id: number
+  name: string | null
+  eco: string | null
+  san: string[]
+  color: Color // the side you play
+  dueAt: string
+  due: boolean
+  intervalDays: number
+  attempts: number
+  successes: number
+}
+
 const json = (body: unknown): RequestInit => ({
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
@@ -331,6 +403,20 @@ export const api = {
     request<NextPuzzle>(`/api/puzzles/next${player ? `?player=${encodeURIComponent(player)}` : ''}`),
   attemptPuzzle: (id: number, uci: string) => request<PuzzleAttempt>(`/api/puzzles/${id}/attempt`, json({ uci })),
   revealPuzzle: (id: number) => request<PuzzleAttempt>(`/api/puzzles/${id}/reveal`, { method: 'POST' }),
+
+  // ---- openings: explore, practise, your repertoire ----
+  searchOpenings: (q: string, limit = 30) =>
+    request<OpeningLine[]>(`/api/openings?q=${encodeURIComponent(q)}&limit=${limit}`),
+  replayOpening: (san: string[]) =>
+    request<OpeningReplay>(`/api/openings/replay?moves=${encodeURIComponent(san.join(' '))}`),
+  openingPosition: (fen: string) => request<OpeningPosition>(`/api/openings/position?fen=${encodeURIComponent(fen)}`),
+  openingReport: (player: string) => request<OpeningReport>(`/api/openings/report?player=${encodeURIComponent(player)}`),
+  repertoire: () => request<RepertoireLine[]>('/api/repertoire'),
+  addToRepertoire: (san: string[], color: Color) =>
+    request<RepertoireLine>('/api/repertoire', json({ moves: san.join(' '), color })),
+  removeFromRepertoire: (id: number) => request<void>(`/api/repertoire/${id}`, { method: 'DELETE' }),
+  practisedRepertoire: (id: number, perfect: boolean) =>
+    request<RepertoireLine>(`/api/repertoire/${id}/practised`, json({ perfect })),
 
   listBots: () => request<BotLevel[]>('/api/bots'),
 
