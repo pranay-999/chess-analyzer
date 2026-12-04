@@ -3,10 +3,11 @@ import { formatEval, moverOf } from '../chess'
 import { asMoveEval, type Variation } from '../variation'
 
 /** Shown instead of the move verdict while you're exploring your own line. */
-export default function VariationCard({ variation, startFen, evaluation, onSelect, onExit }: {
+export default function VariationCard({ variation, startFen, evaluation, showArrows, onSelect, onExit }: {
   variation: Variation
   startFen: string
   evaluation: PositionEval | null // null while Stockfish is still thinking
+  showArrows: boolean
   onSelect: (index: number) => void
   onExit: () => void
 }) {
@@ -35,7 +36,7 @@ export default function VariationCard({ variation, startFen, evaluation, onSelec
       {variation.index > 0 && (evaluation
         ? evaluation.bestMoveSan && (
             <span className="small">
-              Stockfish suggests <strong className="best-text">{evaluation.bestMoveSan}</strong> (green arrow) · depth {evaluation.depth}
+              Stockfish suggests <strong className="best-text">{evaluation.bestMoveSan}</strong>{showArrows && ' (green arrow)'} · depth {evaluation.depth}
             </span>
           )
         : <span className="muted small"><span className="spinner inline" /> Stockfish is thinking…</span>)}

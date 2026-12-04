@@ -32,7 +32,7 @@ export default function OpeningExplorer({ initialPath, onPractise, onSaved }: {
   onPractise?: (san: string[], color: Color, name: string | null) => void // absent = no practice buttons
   onSaved?: () => void // a line was added to the repertoire (so the page reloads its list)
 }) {
-  const { boardColors, lastMoveColor } = useTheme()
+  const { boardColors, lastMoveColor, showArrows } = useTheme()
   const { user } = useAuth()
   const [path, setPath] = useState<PathMove[]>(initialPath)
   const [index, setIndex] = useState(initialPath.length) // how many moves of the path are on the board
@@ -114,7 +114,9 @@ export default function OpeningExplorer({ initialPath, onPractise, onSaved }: {
   })
 
   const continuations = info && info.fen.split(' ')[0] === fen.split(' ')[0] ? info.continuations : []
-  const arrows = continuations.slice(0, 3).map((c, i) => ({ startSquare: c.uci.slice(0, 2), endSquare: c.uci.slice(2, 4), color: ARROWS[i] }))
+  const arrows = showArrows
+    ? continuations.slice(0, 3).map((c, i) => ({ startSquare: c.uci.slice(0, 2), endSquare: c.uci.slice(2, 4), color: ARROWS[i] }))
+    : []
   const last = index > 0 ? path[index - 1].uci : null
   const squareStyles: Record<string, CSSProperties> = last
     ? { [last.slice(0, 2)]: { background: lastMoveColor }, [last.slice(2, 4)]: { background: lastMoveColor } }
@@ -149,7 +151,9 @@ export default function OpeningExplorer({ initialPath, onPractise, onSaved }: {
             }} />
           </div>
         </BoardFrame>
-        <p className="hint muted small">Green arrows = the book moves here (darkest = most played). Drag any move to try your own.</p>
+        <p className="hint muted small">
+          {showArrows ? 'Green arrows = the book moves here (darkest = most played). ' : ''}Drag any move to try your own.
+        </p>
         <MoveStatsPanel fen={fen} legal={legal && legal.fen === fen ? legal.moves : null} onPlay={play} />
       </div>
 

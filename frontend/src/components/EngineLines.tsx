@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react'
 import { api, type EngineLine } from '../api'
 import { formatScore, scoreClass } from '../chess'
+import { useTheme } from '../theme'
 
 const DEPTH = 16
 
@@ -20,6 +21,7 @@ export default function EngineLines({ fen, onPlay }: {
   onPlay: (uci: string[]) => void // the line's moves up to (and including) the clicked one
 }) {
   const [on, setOn] = useState(loadOn)
+  const { showArrows, setShowArrows } = useTheme()
   const [result, setResult] = useState<{ fen: string; lines: EngineLine[] } | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
 
@@ -60,7 +62,11 @@ export default function EngineLines({ fen, onPlay }: {
           <input type="checkbox" checked={on} onChange={toggle} />
           <span>Engine</span>
         </label>
-        <span className="muted small">{on ? `Stockfish · depth ${DEPTH}` : 'off'}</span>
+        <label className="switch" title="Arrows on the board for the engine's best move and the book moves">
+          <input type="checkbox" checked={showArrows} onChange={(e) => setShowArrows(e.target.checked)} />
+          <span>Arrows</span>
+        </label>
+        <span className="muted small engine-depth">{on ? `Stockfish · depth ${DEPTH}` : 'off'}</span>
       </div>
       {on && (failed ? <p className="muted small">{failed}</p>
         : !lines ? <p className="muted small engine-wait"><span className="spinner inline" /> Thinking…</p>

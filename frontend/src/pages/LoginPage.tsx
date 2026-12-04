@@ -3,12 +3,12 @@ import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import { api } from '../api'
 import { useAuth } from '../auth'
 
-/** "/login?next=/online" — log in, sign up, or continue as a guest, then go to `next`. */
+/** "/login?next=/openings" — log in, sign up, or continue as a guest, then go to `next`. */
 export default function LoginPage() {
   const { user, setUser } = useAuth()
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  const next = params.get('next') ?? '/online'
+  const next = params.get('next') ?? '/openings'
   const [mode, setMode] = useState<'login' | 'signup'>('login')
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
@@ -38,7 +38,7 @@ export default function LoginPage() {
   return (
     <section className="card auth-card">
       <h1>{mode === 'login' ? 'Log in' : 'Create an account'}</h1>
-      <p className="muted">To play online against other people. Your account is only on this site, not Chess.com.</p>
+      <p className="muted">To save your opening repertoire and practise it on a schedule. Your account is only on this site, not Chess.com.</p>
 
       <div className="segmented auth-tabs">
         <button className={`seg ${mode === 'login' ? 'active' : ''}`} onClick={() => setMode('login')}>Log in</button>

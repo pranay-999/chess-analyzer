@@ -5,7 +5,7 @@ import { BOARD_SIZE_MAX, BOARD_SIZE_MIN, BOARDS, PIECE_SETS, THEME_SETS, THEMES,
 
 /** The 🎨 button in the header: pick a site theme, a board and a piece set. */
 export default function ThemePicker() {
-  const { theme, setTheme, board, setBoard, pieceSet, setPieceSet, boardSize, setBoardSize } = useTheme()
+  const { theme, setTheme, board, setBoard, pieceSet, setPieceSet, boardSize, setBoardSize, showArrows, setShowArrows } = useTheme()
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
 
@@ -46,6 +46,10 @@ export default function ThemePicker() {
           <input id="board-size" type="range" min={BOARD_SIZE_MIN} max={BOARD_SIZE_MAX} step={10}
                  value={boardSize ?? 600} onChange={(e) => setBoardSize(Number(e.target.value))} />
           <span className="muted small hint-line">Tip: you can also drag the board's bottom-right corner.</span>
+          <label className="small fit-toggle">
+            <input type="checkbox" checked={showArrows} onChange={(e) => setShowArrows(e.target.checked)} />
+            Show hint arrows (engine's best move, book moves)
+          </label>
 
           <span className="muted small">Theme sets (page + board + pieces)</span>
           <div className="set-grid">

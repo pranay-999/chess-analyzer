@@ -43,3 +43,15 @@ The size is one CSS variable on `<html>` (`--board-size`, set by `theme.tsx`); `
 for its width, falling back to the old fit-the-screen rule when it isn't set. The handle uses
 **pointer events** (mouse, touch and pen in one API) with `setPointerCapture`, so a fast drag keeps
 working even when the pointer leaves the handle.
+
+## Hint arrows, full width, collapsible sidebar, no online play in the UI
+
+- **Hint arrows off by default.** The engine's best-move arrow (review) and the book-move arrows (Openings,
+  Analysis board) only show with **Arrows** switched on, next to the Engine switch or in the 🎨 menu.
+  Arrows you asked for stay: a revealed Retry answer, a practice hint after a wrong move, puzzle answers.
+- **Full width.** The page now uses the whole screen beside the sidebar, and the automatic board size
+  grows to the window's height (up to 920 px).
+- **Collapsible sidebar.** « / » at the top of the sidebar shrinks it to icons (remembered). The width is
+  one CSS variable, `--nav-w`, switched by `<html data-nav="collapsed">`.
+- **Online games removed from the app's screens** (menu link, lobby and game pages, the WebSocket client
+  `@stomp/stompjs`). Accounts stay: they're used for your opening repertoire.

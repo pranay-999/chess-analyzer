@@ -124,42 +124,6 @@ export interface User {
   guest: boolean
 }
 
-export type OnlineStatus = 'WAITING' | 'ACTIVE' | 'FINISHED' | 'ABORTED'
-
-export interface OnlinePlayer {
-  username: string
-  guest: boolean
-}
-
-/** Mirrors OnlineGameView.java. Pushed over the WebSocket after every change. */
-export interface OnlineGame {
-  id: string
-  status: OnlineStatus
-  white: OnlinePlayer | null
-  black: OnlinePlayer | null
-  creator: string
-  initialMs: number | null
-  incrementMs: number
-  whiteMs: number | null
-  blackMs: number | null
-  clockRunning: boolean
-  sideToMove: Color
-  fen: string
-  moves: LegalMove[]
-  result: string | null
-  reason: string | null
-  analysisGameId: number | null
-}
-
-export interface LobbyEntry {
-  id: string
-  creator: string
-  creatorGuest: boolean
-  initialMs: number | null
-  incrementMs: number
-  joinerColor: Color
-}
-
 /** A puzzle made from one of your mistakes (PuzzleService.PuzzleView). The answer is not included. */
 export interface PuzzleView {
   id: number
@@ -422,17 +386,6 @@ export const api = {
   guest: () => request<{ user: User }>('/api/auth/guest', { method: 'POST' }).then((r) => r.user),
   logout: () => request<void>('/api/auth/logout', { method: 'POST' }),
 
-  // ---- online play ----
-  createOnline: (minutes: number | null, increment: number, color: Color | 'RANDOM', listed: boolean) =>
-    request<OnlineGame>('/api/online/games', json({ minutes, increment, color, listed })),
-  openGames: () => request<LobbyEntry[]>('/api/online/games/open'),
-  myOnlineGames: () => request<OnlineGame[]>('/api/online/games/mine'),
-  onlineGame: (id: string) => request<OnlineGame>(`/api/online/games/${encodeURIComponent(id)}`),
-  joinOnline: (id: string) => request<OnlineGame>(`/api/online/games/${encodeURIComponent(id)}/join`, { method: 'POST' }),
-  moveOnline: (id: string, uci: string) =>
-    request<OnlineGame>(`/api/online/games/${encodeURIComponent(id)}/moves`, json({ uci })),
-  resignOnline: (id: string) => request<OnlineGame>(`/api/online/games/${encodeURIComponent(id)}/resign`, { method: 'POST' }),
-  cancelOnline: (id: string) => request<OnlineGame>(`/api/online/games/${encodeURIComponent(id)}/cancel`, { method: 'POST' }),
 
   stats: (username: string, timeClass?: string) =>
     request<Stats>(`/api/players/${user(username)}/stats${timeClass ? `?timeClass=${encodeURIComponent(timeClass)}` : ''}`),

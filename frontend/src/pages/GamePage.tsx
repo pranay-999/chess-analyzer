@@ -64,7 +64,7 @@ export default function GamePage() {
   const [engine, setEngine] = useState<EngineName>('stockfish')
   const [depth, setDepth] = useState(ENGINES.stockfish.defaultDepth)
   const [starting, setStarting] = useState(false)
-  const { boardColors, lastMoveColor } = useTheme() // square colours from the 🎨 menu
+  const { boardColors, lastMoveColor, showArrows } = useTheme() // square colours from the 🎨 menu
   // Your own line, if you've dragged a piece (null = following the real game).
   const [variation, setVariation] = useState<Variation | null>(null)
   // Legal moves / live engine eval, each remembered together with the FEN they belong to.
@@ -258,7 +258,9 @@ export default function GamePage() {
   const nextBest = evalByPly.get(ply + 1)
   const bestUci = retrying && (!retrying.verdict || retrying.verdict.kind === 'checking') ? null // don't give the answer away
     : exploring ? variationEval?.bestMoveUci : nextBest?.bestMoveUci
-  const arrows = bestUci
+  // Shown only with "Arrows" switched on, except a Retry answer you asked to see.
+  const arrowWanted = showArrows || retrying?.verdict?.kind === 'revealed'
+  const arrows = bestUci && arrowWanted
     ? [{ startSquare: bestUci.slice(0, 2), endSquare: bestUci.slice(2, 4), color: 'rgba(129, 182, 76, 0.85)' }]
     : []
 
@@ -402,7 +404,7 @@ export default function GamePage() {
                                onReveal={() => { setVariation(null); setRetry({ ply: retrying.ply, verdict: { kind: 'revealed', text: `The best move was ${evalByPly.get(retrying.ply)?.bestMoveSan} (green arrow).` } }) }}
                                onBack={() => { go(retrying.ply); setRetry(null) }} />
                   : variation
-                  ? <VariationCard variation={variation} startFen={startFen} evaluation={variationEval}
+                  ? <VariationCard variation={variation} startFen={startFen} evaluation={variationEval} showArrows={showArrows}
                                    onSelect={(index) => setVariation({ ...variation, index })}
                                    onExit={() => setVariation(null)} />
                   : <MoveInsight ply={ply} game={game} evaluation={currentEval} nextBest={nextBest} onRetry={() => startRetry(ply)}
@@ -461,6 +463,7 @@ function MoveInsight({ ply, game, evaluation, nextBest, onRetry, onShowBest, onN
   onShowBest: () => void
   onNext: () => void
 }) {
+  const { showArrows } = useTheme()
   if (ply === 0) {
     const noMoves = game.moves.length === 0   // a pasted FEN
     return (
@@ -507,7 +510,7 @@ function MoveInsight({ ply, game, evaluation, nextBest, onRetry, onShowBest, onN
         {ply < game.moves.length && <button className="btn primary" onClick={onNext}>Next →</button>}
       </div>
       {nextBest?.bestMoveSan && (
-        <span className="muted small">Engine's move here: <strong className="best-text">{nextBest.bestMoveSan}</strong> (green arrow)</span>
+        <span className="muted small">Engine's move here: <strong className="best-text">{nextBest.bestMoveSan}</strong>{showArrows && ' (green arrow)'}</span>
       )}
     </>
   )

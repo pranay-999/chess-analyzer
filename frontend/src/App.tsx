@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react'
-import { Link, Navigate, NavLink, Route, Routes, useLocation, useParams } from 'react-router'
+import { useEffect, useState } from 'react'
+import { Link, NavLink, Route, Routes, useLocation, useParams } from 'react-router'
 import { useAuth } from './auth'
 import ErrorBoundary from './components/ErrorBoundary'
 import ThemePicker from './components/ThemePicker'
@@ -9,9 +9,7 @@ import GamePage from './pages/GamePage'
 import HomePage from './pages/HomePage'
 import ImportPage from './pages/ImportPage'
 import LoginPage from './pages/LoginPage'
-import OnlineGamePage from './pages/OnlineGamePage'
 import OpeningsPage from './pages/OpeningsPage'
-import OnlinePage from './pages/OnlinePage'
 import PlayPage from './pages/PlayPage'
 import PuzzlesPage from './pages/PuzzlesPage'
 import StatsPage from './pages/StatsPage'
@@ -21,20 +19,46 @@ export default function App() {
   const { user, logout } = useAuth()
   const { pathname } = useLocation()
   const soundOn = useSoundOn()
+  const [navCollapsed, setNavCollapsedState] = useState(() => {
+    try {
+      return localStorage.getItem('nav') === 'collapsed'
+    } catch {
+      return false
+    }
+  })
+  function setNavCollapsed(collapsed: boolean) {
+    setNavCollapsedState(collapsed)
+    try {
+      localStorage.setItem('nav', collapsed ? 'collapsed' : 'open')
+    } catch {
+      // not remembered: fine
+    }
+  }
+
+  // The CSS reads <html data-nav="collapsed"> (sidebar width, page margin).
+  useEffect(() => {
+    document.documentElement.dataset.nav = navCollapsed ? 'collapsed' : 'open'
+  }, [navCollapsed])
   return (
     <>
       <header className="topbar">
-        <Link to="/" className="brand">
-          <span className="brand-icon">♞</span> Chess Analyzer
-        </Link>
+        <div className="brand-row">
+          <Link to="/" className="brand">
+            <span className="brand-icon">♞</span><span className="nav-label"> Chess Analyzer</span>
+          </Link>
+          {/* Wide screens: collapse the sidebar to icons only, for more room for the board. */}
+          <button className="collapse-btn" onClick={() => setNavCollapsed(!navCollapsed)}
+                  title={navCollapsed ? 'Show the menu' : 'Hide the menu'} aria-label={navCollapsed ? 'Show the menu' : 'Hide the menu'}>
+            {navCollapsed ? '»' : '«'}
+          </button>
+        </div>
         <nav className="topnav">
-          <NavLink to="/" end><span className="nav-icon" aria-hidden="true">📂</span>My games</NavLink>
-          <NavLink to="/stats"><span className="nav-icon" aria-hidden="true">📊</span>Stats</NavLink>
-          <NavLink to="/openings"><span className="nav-icon" aria-hidden="true">📖</span>Openings</NavLink>
-          <NavLink to="/puzzles"><span className="nav-icon" aria-hidden="true">🧩</span>Puzzles</NavLink>
-          <NavLink to="/play"><span className="nav-icon" aria-hidden="true">♟️</span>Play</NavLink>
-          <NavLink to="/online"><span className="nav-icon" aria-hidden="true">🌐</span>Online</NavLink>
-          <NavLink to="/analyze"><span className="nav-icon" aria-hidden="true">🔍</span>Analysis board</NavLink>
+          <NavLink to="/" end><span className="nav-icon" aria-hidden="true">📂</span><span className="nav-label">My games</span></NavLink>
+          <NavLink to="/stats"><span className="nav-icon" aria-hidden="true">📊</span><span className="nav-label">Stats</span></NavLink>
+          <NavLink to="/openings"><span className="nav-icon" aria-hidden="true">📖</span><span className="nav-label">Openings</span></NavLink>
+          <NavLink to="/puzzles"><span className="nav-icon" aria-hidden="true">🧩</span><span className="nav-label">Puzzles</span></NavLink>
+          <NavLink to="/play"><span className="nav-icon" aria-hidden="true">♟️</span><span className="nav-label">Play</span></NavLink>
+          <NavLink to="/analyze"><span className="nav-icon" aria-hidden="true">🔍</span><span className="nav-label">Analysis board</span></NavLink>
         </nav>
         <div className="account">
           <ThemePicker />
@@ -43,11 +67,15 @@ export default function App() {
                   aria-label={soundOn ? 'Mute sounds' : 'Turn sounds on'}>{soundOn ? '🔊' : '🔇'}</button>
           {user ? (
             <>
-              <span className="muted small">{user.username}</span>
-              <button className="btn small-btn" onClick={() => void logout()}>Log out</button>
+              <span className="muted small nav-label">{user.username}</span>
+              <button className="btn small-btn" onClick={() => void logout()} title="Log out">
+                <span aria-hidden="true">⎋</span><span className="nav-label"> Log out</span>
+              </button>
             </>
           ) : (
-            <Link to="/login" className="btn small-btn">Log in</Link>
+            <Link to="/login" className="btn small-btn" title="Log in">
+              <span aria-hidden="true">👤</span><span className="nav-label"> Log in</span>
+            </Link>
           )}
         </div>
       </header>
@@ -62,8 +90,6 @@ export default function App() {
             <Route path="/openings" element={<OpeningsPage />} />
             <Route path="/stats" element={<StatsPage />} />
             <Route path="/login" element={<LoginPage />} />
-            <Route path="/online" element={<RequireLogin><OnlinePage /></RequireLogin>} />
-            <Route path="/online/:id" element={<RequireLogin><OnlineGameRoute /></RequireLogin>} />
             <Route path="/games/:id" element={<GameRoute />} />
             <Route path="*" element={<p className="muted">Page not found.</p>} />
           </Routes>
@@ -73,14 +99,6 @@ export default function App() {
   )
 }
 
-/** Shows the page only when logged in; otherwise sends you to /login and back here afterwards. */
-function RequireLogin({ children }: { children: ReactNode }) {
-  const { user, loading } = useAuth()
-  const location = useLocation()
-  if (loading) return <p className="muted">Loading…</p>
-  if (!user) return <Navigate to={`/login?next=${encodeURIComponent(location.pathname)}`} replace />
-  return children
-}
 
 /** key={id}: when the id in the URL changes, React throws away the old page and its state. */
 function GameRoute() {
@@ -88,7 +106,3 @@ function GameRoute() {
   return <GamePage key={id} />
 }
 
-function OnlineGameRoute() {
-  const { id } = useParams()
-  return <OnlineGamePage key={id} />
-}

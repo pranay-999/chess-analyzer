@@ -17,6 +17,9 @@ interface ThemeState {
   setBoard: (b: BoardName) => void
   pieceSet: PieceSetName
   setPieceSet: (p: PieceSetName) => void
+  /** Hint arrows on the board (engine's best move, book moves). Off by default. */
+  showArrows: boolean
+  setShowArrows: (on: boolean) => void
   /** Width of the board column in px, or null = fit the screen automatically. */
   boardSize: number | null
   setBoardSize: (px: number | null) => void
@@ -82,6 +85,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<ThemeName>(() => load('theme', 'club'))
   const [board, setBoardState] = useState<BoardName>(() => load('board', 'theme'))
   const [pieceSet, setPieceSetState] = useState<PieceSetName>(() => load('pieces', 'default'))
+  const [showArrows, setShowArrowsState] = useState(() => load<string>('arrows', 'off') === 'on')
   const [boardSize, setBoardSizeState] = useState<number | null>(() => {
     const saved = Number(load('boardSize', ''))
     return saved >= BOARD_SIZE_MIN ? Math.min(saved, BOARD_SIZE_MAX) : null
@@ -126,6 +130,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     setPieceSet: (p) => {
       setPieceSetState(p)
       save('pieces', p)
+    },
+    showArrows,
+    setShowArrows: (on) => {
+      setShowArrowsState(on)
+      save('arrows', on ? 'on' : 'off')
     },
     boardSize,
     setBoardSize: (px) => {
