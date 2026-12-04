@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { TEXTURES, type TextureName } from '../boardTextures'
 import { useTheme } from '../theme'
-import { BOARDS, PIECE_SETS, THEMES, type BoardName } from '../themeData'
+import { BOARDS, PIECE_SETS, THEME_SETS, THEMES, type BoardName } from '../themeData'
 
 /** The 🎨 button in the header: pick a site theme, a board and a piece set. */
 export default function ThemePicker() {
@@ -36,14 +36,37 @@ export default function ThemePicker() {
       </button>
       {open && (
         <div className="picker-menu" role="dialog" aria-label="Appearance">
+          <span className="muted small">Theme sets (page + board + pieces)</span>
+          <div className="set-grid">
+            {THEME_SETS.map((set) => {
+              const b = BOARDS[set.board]
+              const active = theme === set.theme && board === set.board && pieceSet === set.pieces
+              return (
+                <button key={set.label} className={`theme-set ${active ? 'active' : ''}`}
+                        style={{ background: THEMES.find((t) => t.name === set.theme)?.preview ?? THEMES.find((t) => t.name === set.theme)?.swatch[0] }}
+                        onClick={() => { setTheme(set.theme); setBoard(set.board); setPieceSet(set.pieces) }}>
+                  <span className="set-board" style={b.texture ? { backgroundImage: TEXTURES[b.texture], backgroundSize: '160px' } : undefined}>
+                    <span style={{ background: b.light }} /><span style={{ background: b.dark }} />
+                    <span style={{ background: b.dark }} /><span style={{ background: b.light }} />
+                  </span>
+                  <span className="set-label">{set.label}</span>
+                </button>
+              )
+            })}
+          </div>
+
           <span className="muted small">Theme</span>
           <div className="swatch-grid">
             {THEMES.map((t) => (
               <button key={t.name} className={`swatch ${theme === t.name ? 'active' : ''}`} onClick={() => setTheme(t.name)}>
-                <span className="swatch-colors">
-                  <span style={{ background: t.swatch[0] }} />
-                  <span style={{ background: t.swatch[1] }} />
-                </span>
+                {t.preview
+                  ? <span className="swatch-colors" style={{ background: t.preview }} />
+                  : (
+                    <span className="swatch-colors">
+                      <span style={{ background: t.swatch[0] }} />
+                      <span style={{ background: t.swatch[1] }} />
+                    </span>
+                  )}
                 {t.label}
               </button>
             ))}

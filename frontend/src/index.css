@@ -33,12 +33,195 @@
   color-scheme: light;
 }
 
+/* "ocean": deep sea blues fading to teal, glassy navy panels */
+[data-theme="ocean"] {
+  --page-bg: radial-gradient(ellipse at 20% 0%, #1fb5c9 0%, transparent 55%), radial-gradient(ellipse at 90% 100%, #3a5bd9 0%, transparent 60%), linear-gradient(160deg, #0b3a66 0%, #0a2a4f 50%, #081d3a 100%);
+  --bg: #0a2a4f;
+  --panel: rgba(10, 24, 46, 0.86);
+  --panel-2: rgba(28, 48, 82, 0.9);
+  --hover: rgba(44, 70, 112, 0.9);
+  --border: rgba(120, 170, 230, 0.22);
+  --text: #eef6ff;
+  --muted: #a9c0dc;
+  --accent: #22c3e6;
+  --accent-dark: #1497b8;
+  --on-accent: #ffffff;
+  --row-alt: rgba(255, 255, 255, 0.04);
+  --eval-bg: #3a3a44;
+  --eval-white: #f4f4f4;
+  --clock-run-bg: #f6f6f6;
+  --clock-run-fg: #16161c;
+  --draw-bg: #5d5f6b;
+  --win: #6fd08c;
+  --loss: #ff6b6b;
+  --draw: #b7b9c6;
+  --best: #7cd36a;
+  --good: #a6d98f;
+  --inaccuracy: #ffd24a;
+  --mistake: #ffa94d;
+  --blunder: #ff4d4d;
+  --brilliant: #22d3c5;
+  --great: #6ea8ff;
+  --book: #c8a27a;
+  --miss: #ff8aa1;
+  color-scheme: dark;
+}
+
+/* "sunset": warm orange to magenta to violet, plum panels */
+[data-theme="sunset"] {
+  --page-bg: linear-gradient(160deg, #ff9a3c 0%, #ff5e62 38%, #c2368e 70%, #5b2a86 100%);
+  --bg: #c2368e;
+  --panel: rgba(42, 16, 44, 0.86);
+  --panel-2: rgba(70, 30, 70, 0.9);
+  --hover: rgba(96, 44, 94, 0.9);
+  --border: rgba(255, 170, 170, 0.22);
+  --text: #fff4ee;
+  --muted: #f1c3c8;
+  --accent: #ff8a3d;
+  --accent-dark: #e0681d;
+  --on-accent: #ffffff;
+  --row-alt: rgba(255, 255, 255, 0.04);
+  --eval-bg: #3a3a44;
+  --eval-white: #f4f4f4;
+  --clock-run-bg: #f6f6f6;
+  --clock-run-fg: #16161c;
+  --draw-bg: #5d5f6b;
+  --win: #6fd08c;
+  --loss: #ff6b6b;
+  --draw: #b7b9c6;
+  --best: #7cd36a;
+  --good: #a6d98f;
+  --inaccuracy: #ffd24a;
+  --mistake: #ffa94d;
+  --blunder: #ff4d4d;
+  --brilliant: #22d3c5;
+  --great: #6ea8ff;
+  --book: #c8a27a;
+  --miss: #ff8aa1;
+  color-scheme: dark;
+}
+
+/* "royal": purple and indigo with a soft glow, gold-violet accent */
+[data-theme="royal"] {
+  --page-bg: radial-gradient(ellipse at 80% 0%, #a66cff 0%, transparent 55%), linear-gradient(155deg, #4b2a9b 0%, #2e1a6b 50%, #1a1142 100%);
+  --bg: #2e1a6b;
+  --panel: rgba(24, 14, 54, 0.86);
+  --panel-2: rgba(46, 30, 92, 0.9);
+  --hover: rgba(66, 46, 122, 0.9);
+  --border: rgba(190, 160, 255, 0.24);
+  --text: #f6f1ff;
+  --muted: #c9bfe6;
+  --accent: #b388ff;
+  --accent-dark: #8f5cf0;
+  --on-accent: #ffffff;
+  --row-alt: rgba(255, 255, 255, 0.04);
+  --eval-bg: #3a3a44;
+  --eval-white: #f4f4f4;
+  --clock-run-bg: #f6f6f6;
+  --clock-run-fg: #16161c;
+  --draw-bg: #5d5f6b;
+  --win: #6fd08c;
+  --loss: #ff6b6b;
+  --draw: #b7b9c6;
+  --best: #7cd36a;
+  --good: #a6d98f;
+  --inaccuracy: #ffd24a;
+  --mistake: #ffa94d;
+  --blunder: #ff4d4d;
+  --brilliant: #22d3c5;
+  --great: #6ea8ff;
+  --book: #c8a27a;
+  --miss: #ff8aa1;
+  color-scheme: dark;
+}
+
+/* "candy": bright pink to turquoise, playful */
+[data-theme="candy"] {
+  --page-bg: linear-gradient(135deg, #ff77b7 0%, #b06bff 45%, #39c9d8 100%);
+  --bg: #b06bff;
+  --panel: rgba(36, 18, 54, 0.84);
+  --panel-2: rgba(62, 34, 88, 0.9);
+  --hover: rgba(86, 52, 116, 0.9);
+  --border: rgba(255, 190, 240, 0.25);
+  --text: #fff5fc;
+  --muted: #e6c8ee;
+  --accent: #ff6fb1;
+  --accent-dark: #e64f96;
+  --on-accent: #ffffff;
+  --row-alt: rgba(255, 255, 255, 0.04);
+  --eval-bg: #3a3a44;
+  --eval-white: #f4f4f4;
+  --clock-run-bg: #f6f6f6;
+  --clock-run-fg: #16161c;
+  --draw-bg: #5d5f6b;
+  --win: #6fd08c;
+  --loss: #ff6b6b;
+  --draw: #b7b9c6;
+  --best: #7cd36a;
+  --good: #a6d98f;
+  --inaccuracy: #ffd24a;
+  --mistake: #ffa94d;
+  --blunder: #ff4d4d;
+  --brilliant: #22d3c5;
+  --great: #6ea8ff;
+  --book: #c8a27a;
+  --miss: #ff8aa1;
+  color-scheme: dark;
+}
+
+/* "sky": a bright light theme, pale blue sky gradient with white glassy panels */
+[data-theme="sky"] {
+  --page-bg: radial-gradient(ellipse at 15% 0%, #ffffff 0%, transparent 50%), linear-gradient(170deg, #bfe6ff 0%, #8fcaf5 45%, #6fb2ea 100%);
+  --bg: #bfe6ff;
+  --panel: rgba(255, 255, 255, 0.9);
+  --panel-2: rgba(232, 242, 252, 0.95);
+  --hover: #dbe9f7;
+  --border: rgba(80, 130, 180, 0.25);
+  --text: #12263a;
+  --muted: #557089;
+  --accent: #1f7ae0;
+  --accent-dark: #1561b8;
+  --on-accent: #ffffff;
+  --row-alt: rgba(20, 60, 110, 0.04);
+  --eval-bg: #3d4652;
+  --eval-white: #ffffff;
+  --clock-run-bg: #12263a;
+  --clock-run-fg: #ffffff;
+  --draw-bg: #8a94a3;
+  --win: #1f9d55;
+  --loss: #e14b4b;
+  --draw: #7d8ba0;
+  --best: #2e9d4f;
+  --good: #6aa857;
+  --inaccuracy: #d9a400;
+  --mistake: #f07d16;
+  --blunder: #e0362c;
+  --brilliant: #0fa8a0;
+  --great: #3d7fd1;
+  --book: #a5845f;
+  --miss: #e2577a;
+  color-scheme: light;
+}
+
+/* Gradient themes: panels are slightly see-through, so a soft blur of the background behind them
+   gives a frosted-glass look. */
+/* (Not on the sidebar: a backdrop-filter makes "position: fixed" children, like the 🎨 menu,
+   position themselves inside it instead of on the screen.) */
+[data-theme="ocean"] :is(.card, .game-panel),
+[data-theme="sunset"] :is(.card, .game-panel),
+[data-theme="royal"] :is(.card, .game-panel),
+[data-theme="candy"] :is(.card, .game-panel),
+[data-theme="sky"] :is(.card, .game-panel) {
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
 /* "Club": the default. Dark, warm-grey panels and a green board, like a club's game screen. */
 [data-theme="club"] {
   /* The page itself is green felt (see body below); panels sit on it in dark charcoal. */
   --page-bg:
     repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.018) 0 2px, transparent 2px 5px),
-    radial-gradient(ellipse at 50% 0%, #5c7f3c 0%, #48692e 45%, #354f22 100%);
+    radial-gradient(ellipse at 50% 0%, #6e9a46 0%, #557d36 45%, #3d5c27 100%);
   --bg: #3f5d29;
   --panel: #262522;
   --panel-2: #312f2c;
@@ -636,7 +819,8 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
   .account .small-btn { margin-left: 0; text-align: center; justify-content: center; }
   .account .picker > .btn { width: 100%; justify-content: center; }
   .account > .muted { padding: 0 6px; }
-  .picker-menu { left: 0; right: auto; top: auto; bottom: calc(100% + 8px); }
+  /* The sidebar is narrower than the menu (and scrolls), so open the menu beside it, fixed to the screen. */
+  .picker-menu { position: fixed; left: 200px; right: auto; top: auto; bottom: 16px; }
   /* the page sits to the right of the sidebar, centred in the space that's left */
   main.container { margin-left: calc(190px + max(0px, (100vw - 190px - 1180px) / 2)); }
 }
@@ -663,7 +847,7 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
 .coach { display: flex; align-items: flex-start; gap: 12px; }
 .coach-avatar {
   flex: none; width: 52px; height: 52px; border-radius: 12px; display: grid; place-items: center;
-  font-size: 34px; background: linear-gradient(160deg, #6f9a46, #3f6326); color: #fff;
+  font-size: 34px; background: linear-gradient(160deg, var(--accent), var(--accent-dark)); color: var(--on-accent);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
 }
 .bubble {
@@ -784,3 +968,16 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
 .time-bar.w .bar { background: #e9e7e2; }
 .time-bar.b .bar { background: #6f6d68; }
 .time-bar .secs { white-space: nowrap; }
+
+/* ---------- theme sets in the 🎨 menu ---------- */
+.picker-menu { width: 340px; }
+.set-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 6px; }
+.theme-set {
+  display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 8px 4px 6px;
+  border-radius: 10px; border: 2px solid transparent; cursor: pointer; font: inherit;
+}
+.theme-set:hover { border-color: rgba(255, 255, 255, 0.6); }
+.theme-set.active { border-color: #ffffff; box-shadow: 0 0 0 2px var(--accent); }
+.set-board { display: grid; grid-template-columns: 1fr 1fr; width: 34px; height: 34px; border-radius: 4px; overflow: hidden; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); }
+.set-label { font-size: 11px; font-weight: 700; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7); text-align: center; line-height: 1.1; }
+.picker-menu { -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }

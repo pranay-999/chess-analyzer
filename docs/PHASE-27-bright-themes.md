@@ -1,0 +1,34 @@
+# Phase 27: bright gradient themes, glossy boards, theme sets
+
+Inspired by the range of looks big chess sites offer, but with our own colours and code: no
+images or art from other sites (those are their copyright).
+
+## Page themes (`index.css`, `themeData.ts`)
+
+| Theme | Look |
+|---|---|
+| **Club** (default) | green felt, now brighter |
+| **Ocean** | deep blue to teal, with a turquoise glow |
+| **Sunset** | orange, coral, magenta, violet |
+| **Royal** | purple and indigo with a soft glow |
+| **Candy** | pink, violet, turquoise |
+| **Sky** | a bright *light* theme: pale blue sky, white panels |
+
+Each theme is one CSS block of colour variables (`[data-theme="ocean"] { --page-bg: …; --accent: … }`).
+The background is layered CSS gradients (`radial-gradient` glows on top of a `linear-gradient`).
+On gradient themes the cards are slightly see-through with `backdrop-filter: blur(…)`, a
+frosted-glass effect. It's deliberately **not** on the sidebar: a `backdrop-filter` makes
+`position: fixed` children (the 🎨 menu) position themselves inside that element instead of on the screen.
+
+The coach tile, buttons and highlights all use `var(--accent)`, so they follow the theme.
+
+## Boards (`themeData.ts`)
+
+New glossy boards: **Sky, Coral, Emerald, Violet, Sand** and **Glass** (see-through squares, so the
+page's gradient shows through the board). "Glossy" is one CSS gradient on every square, light from the
+top-left and a little shade bottom-right, drawn over the square's own colour (`sheen: true`).
+
+## Theme sets
+
+The 🎨 menu now starts with one-click sets (page + board + pieces that go together): Club, Icy Sea,
+Sunset, Royal, Candy Glass, Daylight, Library, Marble Hall. You can still change any part afterwards.

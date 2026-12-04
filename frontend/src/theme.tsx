@@ -31,6 +31,9 @@ interface ThemeState {
   lastMoveColor: string
 }
 
+/** Light from the top-left, a touch of shade bottom-right: drawn over the square's own colour. */
+const SHEEN = 'linear-gradient(135deg, rgba(255, 255, 255, 0.32) 0%, rgba(255, 255, 255, 0.06) 50%, rgba(0, 0, 0, 0.07) 100%)'
+
 type PieceImages = Record<string, () => JSX.Element>
 const PIECE_TYPES = ['wK', 'wQ', 'wR', 'wB', 'wN', 'wP', 'bK', 'bQ', 'bR', 'bB', 'bN', 'bP']
 
@@ -111,8 +114,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       save('pieces', p)
     },
     boardColors: {
-      lightSquareStyle: { backgroundColor: boardStyle.light },
-      darkSquareStyle: { backgroundColor: boardStyle.dark },
+      lightSquareStyle: { backgroundColor: boardStyle.light, ...(boardStyle.sheen ? { backgroundImage: SHEEN } : {}) },
+      darkSquareStyle: { backgroundColor: boardStyle.dark, ...(boardStyle.sheen ? { backgroundImage: SHEEN } : {}) },
       // The library's own board style (a CSS grid) plus, for textured boards, the texture under the squares.
       boardStyle: boardStyle.texture
         ? { ...defaultBoardStyle(8), backgroundImage: TEXTURES[boardStyle.texture], backgroundSize: 'cover' }
