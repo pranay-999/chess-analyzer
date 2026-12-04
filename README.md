@@ -1,189 +1,229 @@
+<div align="center">
+
 # ♞ Chess Analyzer
 
+**Review your own chess games, learn from your mistakes, and study openings.**
+A full-stack app with a Spring Boot backend, PostgreSQL, Stockfish, and a chess engine written from scratch in Java.
+
 [![CI](https://github.com/pranay-999/chess-analyzer/actions/workflows/ci.yml/badge.svg)](https://github.com/pranay-999/chess-analyzer/actions/workflows/ci.yml)
+![Java 21](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white)
+![Spring Boot 4.1](https://img.shields.io/badge/Spring%20Boot-4.1-6DB33F?logo=springboot&logoColor=white)
+![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
+![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-173-brightgreen)
 
-Import your **Chess.com** games, replay them move by move, and find your mistakes
-with **Stockfish** or with a **chess engine written from scratch in Java**.
+<!-- Live demo: add the badge here once it's deployed on Render, e.g.
+[![Live demo](https://img.shields.io/badge/Live%20demo-open-success?style=for-the-badge)](https://YOUR-APP.onrender.com) -->
 
-![Game analysis](docs/images/game-analysis.png)
+[Features](#features) · [Quick start](#quick-start) · [Screenshots](#screenshots) · [Architecture](#architecture) · [Run it locally](#run-it-locally) · [What I learned](#what-i-learned)
 
-Built with **Java 21 · Spring Boot 4 · PostgreSQL · React + TypeScript · Docker**.
+![Game review](docs/images/game-review.png)
+
+</div>
+
+## In one minute
+
+1. **Import your games**: type your Chess.com username, or paste a Chess.com / Lichess link, a PGN or a FEN.
+2. **Review a game**: Stockfish rates every move, from **Brilliant !!** to **Blunder ??**, and the app explains *why*. At any mistake you can **Retry** to find the better move.
+3. **Train**: your own mistakes become puzzles, your openings get a practice schedule, and the stats show where you lose points.
 
 ## Features
 
-- **Import** all games of any Chess.com player (public API), incrementally: re-syncs only fetch new months.
-- **Replay** games on an interactive board with keyboard navigation.
-- **Engine analysis** of every move as a background job with live progress:
-  **Book** (opening theory) / **Brilliant !!** (good sacrifices) / **Great !** (only good move) / Best / Good / Inaccuracy /
-  Mistake / **Miss** (didn't punish the opponent's mistake) / Blunder, **Retry** any mistake, accuracy per game phase, key moments,
-  with a sentence explaining *why*, the move you should have played,
-  a label badge on the board itself, your own arrows (right-drag) and marked squares (right-click),
-  accuracy %, an evaluation bar, and a clickable evaluation graph.
-- **Two engines**: Stockfish 17 (over the UCI protocol) and **my own engine**
-  (negamax, alpha-beta, quiescence search, MVV-LVA ordering, piece-square tables),
-  side by side on the same game.
-- **Play online against other people**: sign up, log in, or play as a guest; a live lobby
-  plus invite links; moves pushed over **WebSockets (STOMP)**; server-side clocks and rules,
-  so the browser can't cheat; finished games go straight to the analyser.
-- **Play against bots** with clocks: 7 levels, from my own engine at depth 1 to Stockfish at full
-  skill. The server validates every move and detects checkmate, stalemate, repetition, the 50-move
-  rule and insufficient material; finished games open in the analyser with one click.
-  **Pre-moves**: queue your next move while the bot or your online opponent is thinking.
-- **Learn openings**: explore ~3,500 named lines as a tree, practise them from memory, keep a
-  repertoire that comes back on a schedule, and see where *your* games leave the book.
-  **Move statistics** for any position (times played, White/Draw/Black, by rating) from Lichess, master
-  games or the app's own games, with Stockfish's evaluation of every move.
-- **Free analysis board** with Stockfish's **top 3 lines** (evaluation + full continuation, click to play),
-  also shown while reviewing a game.
-- **Puzzles from your own mistakes**: every Mistake/Blunder you make (Stockfish-analysed) becomes a puzzle,
-  scheduled with **spaced repetition**. Equally good alternative answers are accepted after a Stockfish check.
-- **Stats dashboard**: score by colour, time control and opening; rating and accuracy by month; where your
-  mistakes happen (opening / middlegame / endgame). Computed in PostgreSQL with CTEs and `GROUP BY`.
-- **Tap-to-move** on every board (tap a piece, then a square), as well as drag-and-drop.
-- **Import from anywhere**: Chess.com and Lichess **game links**, PGN or FEN. Only **finished** games are
-  accepted (fair play), and the server checks this with each site.
-- **Phone-ready**: installable web app (PWA). On **Android** it appears in the Chess.com app's **Share** menu;
-  on **iPhone**, a one-tap *Paste from clipboard*.
-- **Browser extension** (Chrome, Edge, Firefox): an *Analyse* button on Chess.com and Lichess game pages, plus
-  right-click → analyse any selected PGN/FEN (`extension/`).
-- **Themes**: Light, Dark, Wood, Navy or Auto, plus 5 board colours.
-- **Analysis board**: paste any **PGN** (a whole game from any site) or **FEN** (a position)
-  and get the same replay, analysis and exploration tools.
-- **Explore variations**: drag pieces to try your own moves. Legality is checked by
-  the Java rules engine, and Stockfish evaluates each position live.
-- **Chess rules implemented from scratch**: move generation, FEN, SAN and PGN,
-  verified with standard **perft** counts and 463 real games.
+### Game review
+- **Every move labelled**: Book, Brilliant !!, Great !, Best, Good, Inaccuracy ?!, Mistake ?, Miss ✗, Blunder ??, with a sentence explaining *why* and the better move.
+- **Coach-style review**: the label on the board itself, label-coloured squares, an evaluation bar and a clickable evaluation graph.
+- **Retry** any miss, mistake or blunder; Stockfish judges your new try.
+- **Report**: accuracy overall and per phase (opening / middlegame / endgame), plus the 3 key moments of the game.
+- **Stockfish's top 3 lines** with full continuations; click any move to explore it.
+- **Two engines**: Stockfish over the UCI protocol, and **my own engine** (negamax, alpha-beta, quiescence search, move ordering, piece-square tables).
 
-![Games list](docs/images/games-list.png)
+### Learning
+- **Openings**: explore about 3,500 named lines as a tree, **practise** them from memory (the app plays the other side), and keep a **repertoire** that comes back on a spaced-repetition schedule.
+- **Move statistics** for any position, like an opening database: times played, White / Draw / Black, average rating, and Stockfish's eval of each move, from **Lichess** (by rating and speed), **master games**, or **your own games**.
+- **Where you leave the book**: for each opening you play, the moves where *you* first leave theory, with the book move to learn instead.
+- **Puzzles from your own mistakes**, scheduled with spaced repetition (1, 2, 4, 8… days).
+- **Stats dashboard** computed in PostgreSQL: score by colour, time control and opening, plus rating and accuracy by month.
+
+### Play
+- **Bots** with clocks: 7 levels, from my own engine at depth 1 to full-strength Stockfish.
+- **Online games** against other people: accounts or guest play, a live lobby and invite links, moves over **WebSockets**. Server-side clocks and rules mean the browser can't cheat.
+- **Pre-moves**, drag or tap to move, your own arrows (right-drag) and marked squares (right-click), move sounds.
+
+### Everywhere
+- **Free analysis board**: play moves for both sides, with engine lines, the opening name and the games database.
+- **Phone-ready web app** (PWA): on Android it appears in the Chess.com app's *Share* menu; on iPhone, a one-tap *Paste*.
+- **Browser extension** (`extension/`): an *Analyse* button on Chess.com and Lichess game pages.
+- **Fair play**: only finished games can be imported, and the server checks this with each site.
+
+## A real review
+
+From one of my games (Toneo007 vs Edward_nova, 0-1, Scandinavian Defense: Mieses-Kotrč Variation), Stockfish depth 16:
+
+```
+                 White (Toneo007)   Black (Edward_nova)
+Accuracy              82.8%               86.7%
+  Opening             82%                 82%
+  Middlegame          83%                 89%
+!! Brilliant           0                   2      18… Nd3, 25… f5 (sacrifices)
+ ★ Best                6                   7
+ 📖 Book               2                   2
+ ?! Inaccuracy         2                   0
+ ?  Mistake            1                   1
+ ✗  Miss               0                   1
+ ?? Blunder            2                   1
+
+Key moments
+  11. Re1   ?? cost White 31% winning chance
+  13… Nb4   ?? cost Black 60% (best was 13… Qe5)
+  14. Qb3   ?? cost White 74%
+```
+
+## Screenshots
+
+| Analysis board: engine lines + games database | Where my games leave the book |
+|---|---|
+| ![Analysis board](docs/images/analysis-board.png) | ![Openings from my games](docs/images/openings-from-my-games.png) |
+| **Stats dashboard (SQL)** | **Game review** |
+| ![Stats](docs/images/stats.png) | ![Game review](docs/images/game-review.png) |
+
+## Quick start
+
+Only Docker is needed:
+
+```bash
+docker compose --profile app up --build
+```
+
+Open http://localhost:8080, type a Chess.com username and click **Sync**. The image includes Stockfish; the first build takes a few minutes.
+
+**Live demo:** the app is set up for one-click deployment on Render (`render.yaml`); see [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Architecture
 
 ```mermaid
 flowchart LR
     UI["React + TypeScript<br/>(Vite, react-chessboard)"] -- "REST / JSON" --> SEC
-    WS["STOMP over WebSocket<br/>/topic/games/{id}"] -. "live moves" .-> UI
+    WS["STOMP over WebSocket"] -. "live moves" .-> UI
 
     subgraph Spring Boot
-        SEC["Spring Security<br/>sessions + CSRF"] --> API
-        API["Controllers<br/>+ ProblemDetail errors"] --> SVC["Services"]
+        SEC["Spring Security<br/>sessions + CSRF"] --> API["Controllers<br/>ProblemDetail errors"]
+        API --> SVC["Services"]
         SVC -- "SimpMessagingTemplate" --> WS
-        CLK["@Scheduled<br/>ClockChecker"] --> SVC
-        SVC --> REPO["Spring Data JPA<br/>repositories"]
+        CLK["@Scheduled clocks"] --> SVC
+        SVC --> REPO["Spring Data JPA"]
+        SVC --> JDBC["JdbcClient<br/>(stats, move statistics)"]
         SVC -- "@Async job" --> RUN["AnalysisRunner"]
         RUN --> ENG{{"Engine interface"}}
-        SVC --> CORE["Chess core<br/>(pure Java)"]
-        RUN --> CORE
+        SVC --> CORE["Chess core + opening book<br/>(plain Java)"]
     end
 
-    REPO --> DB[("PostgreSQL<br/>Flyway migrations")]
-    SVC -- RestClient --> CC["Chess.com<br/>public API"]
+    REPO --> DB[("PostgreSQL<br/>Flyway V1–V8")]
+    JDBC --> DB
+    SVC -- RestClient --> EXT["Chess.com, Lichess<br/>public APIs"]
     ENG --> SF["Stockfish process<br/>(UCI over stdin/stdout)"]
     ENG --> ME["MyEngine<br/>(alpha-beta, Java)"]
 ```
 
-Design choices worth noting:
-
-| Decision | Why |
+| Design decision | Why |
 |---|---|
-| Chess core has **no Spring** | Pure, fast unit tests; reused by import, analysis and the variation explorer. |
-| Analysis is an **async job** (`POST` → 202, then poll `GET`) | A game takes 20–60 s. HTTP requests stay fast, and the UI shows progress. |
-| Slow engine work runs **outside DB transactions** | Short transactions; results are saved in one small transaction at the end. |
-| `Engine` **interface + factory** | Stockfish and my own engine are interchangeable; adding a third touches one class. |
-| **Flyway** owns the schema, Hibernate only `validate`s | Versioned, reviewable SQL instead of auto-generated tables. |
-| **Win-probability** based move labels (Lichess formula) | Losing 2 pawns at +10 is harmless; at 0.0 it loses the game. |
-| Online games: **server is the referee**, REST for commands, WebSocket only for pushes | No cheating from the browser; commands stay simple to secure and test. |
-| **Optimistic locking** (`@Version`) on online games | A move and a timeout arriving together can't overwrite each other (409 instead). |
-| Session cookie + `csrf.spa()` instead of JWT | Less code, HttpOnly cookie can't be stolen by XSS, works directly with WebSockets. |
+| The chess core has **no Spring** | Fast, simple unit tests; reused by import, analysis, engines and the opening book. |
+| Analysis is an **async job** (`POST` → 202, then poll) | A game takes 20–60 s; requests stay fast and the page shows progress. |
+| Engine work runs **outside database transactions** | No connection is held for 30 s; results are saved in one short transaction. |
+| `Engine` **interface + factory** | Stockfish and my engine are interchangeable; adding a third touches one class. |
+| **Flyway** owns the schema; Hibernate only validates | Versioned, reviewable SQL instead of generated tables. |
+| Labels based on **winning chance**, not centipawns | Losing 2 pawns at +10 doesn't matter; at 0.0 it loses the game. |
+| Online games: **the server is the referee** | REST for commands, WebSocket only for pushes; nothing can be faked in the browser. |
+| **Optimistic locking** (`@Version`) | A move and a timeout arriving together can't overwrite each other (409 instead). |
+| Statistics in **SQL** with an **expression index** | PostgreSQL counts over 400,000 moves in ~30 ms instead of loading them into Java. |
+| At most **2 live engine searches** (`Semaphore`) | Clicking quickly through moves can't start dozens of Stockfish processes. |
+| Session cookie + `csrf.spa()` instead of JWT | Less code; an HttpOnly cookie can't be stolen by XSS; works directly with WebSockets. |
 
-## Quick start (Docker)
+## Tech stack
 
-Needs only Docker:
+| | |
+|---|---|
+| **Backend** | Java 21, Spring Boot 4.1 (Web MVC, Data JPA, Security, WebSocket/STOMP, Scheduling, Async), Hibernate 7, Flyway, JdbcClient, RestClient |
+| **Database** | PostgreSQL 17 (CTEs, `FILTER`, `DISTINCT ON`, expression indexes) |
+| **Engines** | Stockfish (UCI, MultiPV), my own engine in Java |
+| **Frontend** | React 19, TypeScript, Vite, react-chessboard, Web Audio API |
+| **Testing** | JUnit 5, Mockito, MockMvc, MockRestServiceServer, Testcontainers, perft |
+| **Delivery** | Docker (multi-stage build), GitHub Actions CI, Render blueprint |
 
-```bash
-docker compose --profile app up --build
-```
+## Run it locally
 
-Open http://localhost:8080, enter a Chess.com username and click **Sync from Chess.com**.
-(The image bundles Stockfish. The first build takes a few minutes.)
-
-## Deploy (HTTPS, for phones and a live demo)
-
-`render.yaml` + the `prod` profile deploy the app and a PostgreSQL database on Render. See **[docs/DEPLOY.md](docs/DEPLOY.md)**.
-
-## Development setup
-
-Requires Java 21, Maven, Node 22, Docker, and Stockfish (`sudo apt install stockfish`).
+Needs Java 21, Maven, Node 22, Docker and Stockfish (`sudo apt install stockfish`).
 
 ```bash
-docker compose up -d                  # PostgreSQL only (port 5433)
-mvn spring-boot:run                   # backend on :8080
-cd frontend && npm install && npm run dev   # UI with hot reload on :5173 (proxies /api to :8080)
+docker compose up -d                          # PostgreSQL only (port 5433)
+mvn spring-boot:run                           # backend on :8080
+cd frontend && npm install && npm run dev     # UI with hot reload on :5173 (proxies /api to :8080)
 ```
 
 `npm run build` writes the UI into `src/main/resources/static`, so Spring then serves everything on :8080.
 
-## API
+**Optional, Lichess move statistics:** create a free personal token at lichess.org/account/oauth/token (no permissions needed) and start the backend with `LICHESS_TOKEN=lip_… mvn spring-boot:run`. Without it, the statistics still work from your own games.
 
-| Method | Endpoint | Description |
-|---|---|---|
-| `POST` | `/api/players/{username}/sync?months=N` | Import games from Chess.com |
-| `GET` | `/api/players/{username}/games?page=0&size=20` | Paged list, newest first |
-| `GET` | `/api/games/{id}` | Game with every move and position (FEN) |
-| `POST` | `/api/games/import` | Store a pasted PGN or FEN (`{"text", "playerColor"}`) → 201 Created |
-| `POST` | `/api/games/{id}/analysis?engine=stockfish&depth=16` | Start an analysis (202 Accepted) |
-| `GET` | `/api/games/{id}/analysis?engine=my-engine` | Progress, or results when done |
-| `GET` | `/api/auth/me` · `POST` `/api/auth/signup` `/login` `/guest` `/logout` | Accounts (session cookie + CSRF) |
-| `POST` | `/api/online/games` | Create an online game `{minutes, increment, color, listed}` |
-| `GET` | `/api/online/games/open` · `/mine` · `/{id}` | Lobby, your games, one game |
-| `POST` | `/api/online/games/{id}/join` · `/moves` · `/resign` · `/cancel` | Play (validated on the server) |
-| `WS` | `/ws` → subscribe `/topic/games/{id}`, `/topic/lobby` | Live updates (STOMP) |
-| `GET` | `/api/players/{username}/stats?timeClass=` | Stats dashboard numbers |
-| `GET` | `/api/puzzles/next?player=` · `POST` `/api/puzzles/{id}/attempt` · `/reveal` | Puzzles from your mistakes |
-| `GET` | `/api/bots` | Bot levels |
-| `POST` | `/api/bots/move` | `{level, moves}` → bot's reply + game status |
-| `GET` | `/api/positions/moves?fen=…` | Legal moves of any position |
-| `GET` | `/api/positions/eval?fen=…&engine=stockfish&depth=14` | Live engine evaluation |
+## API (main endpoints)
+
+| Area | Endpoints |
+|---|---|
+| Games | `POST /api/players/{user}/sync` · `GET /api/players/{user}/games` · `GET /api/games/{id}` · `POST /api/games/import` |
+| Analysis | `POST /api/games/{id}/analysis?engine=stockfish&depth=16` (202) · `GET /api/games/{id}/analysis` |
+| Positions | `GET /api/positions/moves` · `/eval` · `/lines?lines=3` (top lines) · `/play` |
+| Openings | `GET /api/openings?q=` · `/replay` · `/position` · `/stats?source=lichess\|masters\|games` · `/report?player=` |
+| Repertoire | `GET/POST /api/repertoire` · `DELETE /api/repertoire/{id}` · `POST /api/repertoire/{id}/practised` (login) |
+| Training | `GET /api/puzzles/next` · `POST /api/puzzles/{id}/attempt` · `GET /api/players/{user}/stats` |
+| Play | `GET /api/bots` · `POST /api/bots/move` · `/api/online/games/**` · WebSocket `/ws` → `/topic/games/{id}`, `/topic/lobby` |
+| Accounts | `GET /api/auth/me` · `POST /api/auth/signup` · `/login` · `/guest` · `/logout` |
 
 Errors use the standard `application/problem+json` format (RFC 9457).
 
 ## Testing
 
 ```bash
-mvn test        # 135 tests; needs Docker running (Testcontainers)
+mvn test        # 173 tests; needs Docker running (Testcontainers)
 ```
 
-- **Perft tests** check that move generation matches published node counts exactly.
-- **Unit tests** cover SAN/PGN parsing, move classification maths, UCI parsing, and engine tactics.
-- **Web tests** use MockMvc for controllers and `MockRestServiceServer` for the Chess.com client.
-- **Integration test** (`AppIntegrationTest`): the whole app with a real PostgreSQL in
-  **Testcontainers**: import → browse → analyse → poll, over real HTTP.
+- **Perft tests**: move generation matches published node counts exactly (also checked once by hand on 463 real Chess.com games, 40,964 moves).
+- **Unit tests**: SAN/PGN, move labels, the opening book, spaced repetition, UCI parsing, engine tactics.
+- **HTTP clients** tested against `MockRestServiceServer` (Chess.com, Lichess), no internet needed.
+- **Integration tests** with a real PostgreSQL in **Testcontainers**: import → analyse → poll, accounts + online play over real WebSockets, the repertoire with login and CSRF.
 - **CI**: GitHub Actions runs the Java tests and the frontend lint and build on every push.
 
 ## Project structure
 
 ```
 src/main/java/com/chessanalyzer/
-├── chess/        rules engine: Board, MoveGenerator, San, PgnParser (no Spring)
-├── chesscom/     Chess.com API client + DTOs
-├── game/         entities, repositories, import + query services
-├── analysis/     async analysis jobs, move classification (MoveAnalyzer)
-├── engine/       Engine interface, Stockfish (UCI), EngineFactory
+├── chess/        rules: Board, MoveGenerator, San, PgnParser, OpeningBook, Sacrifice (no Spring)
+├── engine/       Engine interface, StockfishEngine (UCI), EngineFactory
 │   └── myengine/ my alpha-beta engine + evaluation
-├── position/     legal moves + live eval for the variation explorer
-└── web/          REST controllers, global error handler
+├── analysis/     async analysis jobs, move labels (MoveAnalyzer)
+├── game/         games, moves, import from Chess.com / PGN / FEN
+├── opening/      opening explorer, move statistics, repertoire, "from my games" report
+├── puzzle/       puzzles from your mistakes (spaced repetition)
+├── stats/        dashboard numbers in SQL
+├── play/ online/ bots, live games, server-side clocks
+├── user/         accounts (sessions, BCrypt)
+├── chesscom/ lichess/   HTTP clients
+└── web/          REST controllers + one global error handler
 frontend/src/     React pages, components, typed API client
-docs/             step-by-step notes for every phase of the project
+extension/        browser extension (Manifest V3)
+docs/             a write-up for every phase of the project
 ```
 
 ## What I learned
 
-The `docs/` folder has a write-up per phase: Spring dependency injection,
-JPA relationships and lazy loading, transactions, `@Async` and the proxy
-self-invocation trap, Flyway migrations, the UCI protocol, alpha-beta search,
-React state and effects, and Testcontainers.
+I built this to learn Java and Spring Boot properly. Every phase has a write-up in [`docs/`](docs/), covering:
+- **Spring:** dependency injection, the proxy behind `@Transactional` and `@Async` (and the self-invocation trap), Spring Security sessions and CSRF, WebSockets.
+- **Databases:** JPA relationships and lazy loading, Flyway migrations, hand-written SQL with CTEs and expression indexes.
+- **Chess programming:** the UCI protocol, alpha-beta search, quiescence search.
+- **Frontend and testing:** React state and effects, and testing with Testcontainers.
 
 ## Roadmap
 
-- Faster move generation (bitboards, make/unmake) and a transposition table for my engine
-- Opening explorer and per-opening statistics
-- Lichess import
+- My engine: bitboards, a transposition table and null-move pruning
+- Time spent per move in the review (from Chess.com's `%clk` comments)
+- Draw offers and rematches in online games
+- Count Misses in the stats dashboard

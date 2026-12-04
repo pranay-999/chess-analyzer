@@ -28,7 +28,13 @@ export default function OpeningReportView({ onExplore, onPractise }: {
 
   return (
     <div className="opening-report">
-      <form className="card compact report-form" onSubmit={(e) => { e.preventDefault(); setReport(null); setAsked(player.trim()) }}>
+      <form className="card compact report-form" onSubmit={(e) => {
+        e.preventDefault()
+        const name = player.trim()
+        if (name === asked) return   // same player: the report on screen is already theirs
+        setReport(null)
+        setAsked(name)
+      }}>
         <label htmlFor="report-player" className="muted small">Chess.com / Lichess username whose games to look at</label>
         <div className="row-buttons">
           <input id="report-player" value={player} onChange={(e) => setPlayer(e.target.value)} placeholder="your username" />
