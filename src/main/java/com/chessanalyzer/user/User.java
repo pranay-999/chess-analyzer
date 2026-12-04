@@ -35,6 +35,10 @@ public class User {
     @Column(nullable = false)
     private Instant createdAt = Instant.now();
 
+    /** Look settings as JSON text (theme, board, pieces…), written by the browser. Null = never saved. */
+    @Column(columnDefinition = "text")
+    private String settings;
+
     protected User() {
     }
 
@@ -57,4 +61,9 @@ public class User {
     public String getPasswordHash() { return passwordHash; }
     public boolean isGuest() { return guest; }
     public Instant getCreatedAt() { return createdAt; }
+    public String getSettings() { return settings; }
+
+    public void updateSettings(String json) {
+        this.settings = json;
+    }
 }

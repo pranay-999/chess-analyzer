@@ -12,7 +12,7 @@ A full-stack app with a Spring Boot backend, PostgreSQL, Stockfish, and a chess 
 ![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-179-brightgreen)
+![Tests](https://img.shields.io/badge/tests-174-brightgreen)
 
 <!-- Live demo: add the badge here once it's deployed on Render, e.g.
 [![Live demo](https://img.shields.io/badge/Live%20demo-open-success?style=for-the-badge)](https://YOUR-APP.onrender.com) -->
@@ -48,7 +48,7 @@ A full-stack app with a Spring Boot backend, PostgreSQL, Stockfish, and a chess 
 
 ### Play
 - **Bots** with clocks: 7 levels, from my own engine at depth 1 to full-strength Stockfish.
-- **Online games** against other people: accounts or guest play, a live lobby and invite links, moves over **WebSockets**. Server-side clocks and rules mean the browser can't cheat.
+- **Accounts** (or guest play): your opening repertoire and your look settings are saved with your account, so they follow you to another browser or your phone.
 - **Pre-moves**, drag or tap to move, your own arrows (right-drag) and marked squares (right-click), move sounds.
 - **Looks**: textured boards (Ice, Marble, Wood) drawn in code, 3 piece sets ([credits](frontend/public/pieces/CREDITS.md)), legal-move dots while dragging, and **time spent on every move** from the game's clock data.
 
@@ -106,13 +106,10 @@ Open http://localhost:8080, type a Chess.com username and click **Sync**. The im
 ```mermaid
 flowchart LR
     UI["React + TypeScript<br/>(Vite, react-chessboard)"] -- "REST / JSON" --> SEC
-    WS["STOMP over WebSocket"] -. "live moves" .-> UI
 
     subgraph Spring Boot
         SEC["Spring Security<br/>sessions + CSRF"] --> API["Controllers<br/>ProblemDetail errors"]
         API --> SVC["Services"]
-        SVC -- "SimpMessagingTemplate" --> WS
-        CLK["@Scheduled clocks"] --> SVC
         SVC --> REPO["Spring Data JPA"]
         SVC --> JDBC["JdbcClient<br/>(stats, move statistics)"]
         SVC -- "@Async job" --> RUN["AnalysisRunner"]
@@ -120,7 +117,7 @@ flowchart LR
         SVC --> CORE["Chess core + opening book<br/>(plain Java)"]
     end
 
-    REPO --> DB[("PostgreSQL<br/>Flyway V1–V9")]
+    REPO --> DB[("PostgreSQL<br/>Flyway V1–V10")]
     JDBC --> DB
     SVC -- RestClient --> EXT["Chess.com, Lichess<br/>public APIs"]
     ENG --> SF["Stockfish process<br/>(UCI over stdin/stdout)"]
@@ -135,17 +132,16 @@ flowchart LR
 | `Engine` **interface + factory** | Stockfish and my engine are interchangeable; adding a third touches one class. |
 | **Flyway** owns the schema; Hibernate only validates | Versioned, reviewable SQL instead of generated tables. |
 | Labels based on **winning chance**, not centipawns | Losing 2 pawns at +10 doesn't matter; at 0.0 it loses the game. |
-| Online games: **the server is the referee** | REST for commands, WebSocket only for pushes; nothing can be faked in the browser. |
-| **Optimistic locking** (`@Version`) | A move and a timeout arriving together can't overwrite each other (409 instead). |
+| Bot moves are **checked on the server** | The browser asks; the Java rules engine decides what's legal and when the game is over. |
 | Statistics in **SQL** with an **expression index** | PostgreSQL counts over 400,000 moves in ~30 ms instead of loading them into Java. |
 | At most **2 live engine searches** (`Semaphore`) | Clicking quickly through moves can't start dozens of Stockfish processes. |
-| Session cookie + `csrf.spa()` instead of JWT | Less code; an HttpOnly cookie can't be stolen by XSS; works directly with WebSockets. |
+| Session cookie + `csrf.spa()` instead of JWT | Less code, and an HttpOnly cookie can't be stolen by XSS. |
 
 ## Tech stack
 
 | | |
 |---|---|
-| **Backend** | Java 21, Spring Boot 4.1 (Web MVC, Data JPA, Security, WebSocket/STOMP, Scheduling, Async), Hibernate 7, Flyway, JdbcClient, RestClient |
+| **Backend** | Java 21, Spring Boot 4.1 (Web MVC, Data JPA, Security, Async), Hibernate 7, Flyway, JdbcClient, RestClient |
 | **Database** | PostgreSQL 17 (CTEs, `FILTER`, `DISTINCT ON`, expression indexes) |
 | **Engines** | Stockfish (UCI, MultiPV), my own engine in Java |
 | **Frontend** | React 19, TypeScript, Vite, react-chessboard, Web Audio API |
@@ -176,21 +172,21 @@ cd frontend && npm install && npm run dev     # UI with hot reload on :5173 (pro
 | Openings | `GET /api/openings?q=` · `/replay` · `/position` · `/stats?source=lichess\|masters\|games` · `/report?player=` |
 | Repertoire | `GET/POST /api/repertoire` · `DELETE /api/repertoire/{id}` · `POST /api/repertoire/{id}/practised` (login) |
 | Training | `GET /api/puzzles/next` · `POST /api/puzzles/{id}/attempt` · `GET /api/players/{user}/stats` |
-| Play | `GET /api/bots` · `POST /api/bots/move` · `/api/online/games/**` · WebSocket `/ws` → `/topic/games/{id}`, `/topic/lobby` |
-| Accounts | `GET /api/auth/me` · `POST /api/auth/signup` · `/login` · `/guest` · `/logout` |
+| Play | `GET /api/bots` · `POST /api/bots/move` |
+| Accounts | `GET /api/auth/me` · `POST /api/auth/signup` · `/login` · `/guest` · `/logout` · `GET/PUT /api/auth/settings` (login) |
 
 Errors use the standard `application/problem+json` format (RFC 9457).
 
 ## Testing
 
 ```bash
-mvn test        # 179 tests; needs Docker running (Testcontainers)
+mvn test        # 174 tests; needs Docker running (Testcontainers)
 ```
 
 - **Perft tests**: move generation matches published node counts exactly (also checked once by hand on 463 real Chess.com games, 40,964 moves).
 - **Unit tests**: SAN/PGN, move labels, the opening book, spaced repetition, UCI parsing, engine tactics.
 - **HTTP clients** tested against `MockRestServiceServer` (Chess.com, Lichess), no internet needed.
-- **Integration tests** with a real PostgreSQL in **Testcontainers**: import → analyse → poll, accounts + online play over real WebSockets, the repertoire with login and CSRF.
+- **Integration tests** with a real PostgreSQL in **Testcontainers**: import → analyse → poll, accounts and saved settings, the repertoire with login and CSRF.
 - **CI**: GitHub Actions runs the Java tests and the frontend lint and build on every push.
 
 ## Project structure
@@ -205,7 +201,7 @@ src/main/java/com/chessanalyzer/
 ├── opening/      opening explorer, move statistics, repertoire, "from my games" report
 ├── puzzle/       puzzles from your mistakes (spaced repetition)
 ├── stats/        dashboard numbers in SQL
-├── play/ online/ bots, live games, server-side clocks
+├── play/        bots (moves checked on the server)
 ├── user/         accounts (sessions, BCrypt)
 ├── chesscom/ lichess/   HTTP clients
 └── web/          REST controllers + one global error handler
@@ -217,7 +213,7 @@ docs/             a write-up for every phase of the project
 ## What I learned
 
 I built this to learn Java and Spring Boot properly. Every phase has a write-up in [`docs/`](docs/), covering:
-- **Spring:** dependency injection, the proxy behind `@Transactional` and `@Async` (and the self-invocation trap), Spring Security sessions and CSRF, WebSockets.
+- **Spring:** dependency injection, the proxy behind `@Transactional` and `@Async` (and the self-invocation trap), Spring Security sessions and CSRF.
 - **Databases:** JPA relationships and lazy loading, Flyway migrations, hand-written SQL with CTEs and expression indexes.
 - **Chess programming:** the UCI protocol, alpha-beta search, quiescence search.
 - **Frontend and testing:** React state and effects, and testing with Testcontainers.
@@ -225,5 +221,4 @@ I built this to learn Java and Spring Boot properly. Every phase has a write-up 
 ## Roadmap
 
 - My engine: bitboards, a transposition table and null-move pruning
-- Draw offers and rematches in online games
 - Count Misses in the stats dashboard

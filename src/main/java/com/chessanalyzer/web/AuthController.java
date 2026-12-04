@@ -1,9 +1,12 @@
 package com.chessanalyzer.web;
 
 import com.chessanalyzer.user.AuthService;
+import com.chessanalyzer.user.SettingsService;
 import com.chessanalyzer.user.UserPrincipal;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -14,6 +17,7 @@ import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -29,11 +33,29 @@ import java.util.List;
 public class AuthController {
 
     private final AuthService auth;
+    private final SettingsService settings;
     // Where Spring Security looks for "who is logged in" on later requests: the HTTP session.
     private final SecurityContextRepository contextRepository = new HttpSessionSecurityContextRepository();
 
-    public AuthController(AuthService auth) {
+    public AuthController(AuthService auth, SettingsService settings) {
         this.auth = auth;
+        this.settings = settings;
+    }
+
+    /** GET /api/auth/settings — your saved look settings ({} if none yet). Needs a login (see SecurityConfig). */
+    @GetMapping("/settings")
+    public ResponseEntity<String> settings(@AuthenticationPrincipal UserPrincipal me) {
+        return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body(settings.load(me));
+    }
+
+    /**
+     * PUT /api/auth/settings {"theme":"ocean",…} — replaces them. {@code @RequestBody String} gives us
+     * the raw JSON text (Spring's String converter doesn't parse it), which is exactly what we store.
+     */
+    @PutMapping("/settings")
+    public ResponseEntity<Void> saveSettings(@AuthenticationPrincipal UserPrincipal me, @RequestBody String body) {
+        settings.save(me, body);
+        return ResponseEntity.noContent().build();
     }
 
     public record Credentials(String username, String password) {

@@ -12,10 +12,10 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
  *
  * Which thread pool runs @Async methods? Spring looks for a bean named "taskExecutor".
  * Spring Boot normally creates one from spring.task.execution in application.yml, but
- * ONLY if no other executor exists. Since Phase 10 the WebSocket support registers its
- * own pools, so Boot backed off and @Async quietly fell back to a basic executor with
- * no limit, which could start any number of Stockfish processes at once.
- * Declaring the pool here, built from the same YAML settings, makes the choice explicit.
+ * ONLY if no other executor exists. When the app had WebSocket support (online play, since
+ * removed), that registered its own pools, so Boot backed off and @Async quietly fell back to a
+ * basic executor with no limit, which could start any number of Stockfish processes at once.
+ * Declaring the pool here, built from the same YAML settings, keeps the choice explicit.
  */
 @Configuration
 @EnableAsync

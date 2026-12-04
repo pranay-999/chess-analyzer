@@ -326,6 +326,15 @@ export interface RepertoireLine {
   successes: number
 }
 
+/** The look settings stored with your account (all optional: older saves may lack newer ones). */
+export interface SavedSettings {
+  theme?: string
+  board?: string
+  pieces?: string
+  boardSize?: number | null
+  arrows?: boolean
+}
+
 const json = (body: unknown): RequestInit => ({
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
@@ -395,6 +404,11 @@ export const api = {
     request<NextPuzzle>(`/api/puzzles/next${player ? `?player=${encodeURIComponent(player)}` : ''}`),
   attemptPuzzle: (id: number, uci: string) => request<PuzzleAttempt>(`/api/puzzles/${id}/attempt`, json({ uci })),
   revealPuzzle: (id: number) => request<PuzzleAttempt>(`/api/puzzles/${id}/reveal`, { method: 'POST' }),
+
+  // ---- your look settings, saved with your account ----
+  loadSettings: () => request<SavedSettings>('/api/auth/settings'),
+  saveSettings: (settings: SavedSettings) =>
+    request<void>('/api/auth/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(settings) }),
 
   // ---- openings: explore, practise, your repertoire ----
   searchOpenings: (q: string, limit = 30) =>

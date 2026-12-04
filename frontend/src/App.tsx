@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, NavLink, Route, Routes, useLocation, useParams } from 'react-router'
 import { useAuth } from './auth'
 import ErrorBoundary from './components/ErrorBoundary'
+import SettingsSync from './components/SettingsSync'
 import ThemePicker from './components/ThemePicker'
 import { setSoundOn, useSoundOn } from './sounds'
 import AnalyzePage from './pages/AnalyzePage'
@@ -41,6 +42,7 @@ export default function App() {
   }, [navCollapsed])
   return (
     <>
+      <SettingsSync />
       <header className="topbar">
         <div className="brand-row">
           <Link to="/" className="brand">

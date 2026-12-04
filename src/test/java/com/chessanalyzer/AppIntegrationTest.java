@@ -61,7 +61,6 @@ import static org.mockito.Mockito.when;
 @Testcontainers
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {"my-engine.max-depth=2", "my-engine.time-limit-ms=500",   // keep the engine quick
-                "chess.scheduling.enabled=false",
                 "lichess.explorer-token="})   // no token, whatever is set on this machine
 class AppIntegrationTest {
 
