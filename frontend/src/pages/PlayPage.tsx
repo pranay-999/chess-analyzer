@@ -31,6 +31,8 @@ interface BotGame {
   you: Color
   bot: BotLevel
   moves: LegalMove[]
+  clocks: number[] // time left (ms) for the mover after each move: becomes %clk comments in the PGN
+  baseSeconds: number | null // starting time per side (for the PGN's TimeControl header); null = no clock
   clock: Clock | null
   end: GameEnd | null
 }
@@ -43,7 +45,9 @@ const lossFor = (c: Color): GameEnd['result'] => (c === 'WHITE' ? '0-1' : '1-0')
 function addMove(game: BotGame, move: LegalMove, now: number): BotGame {
   const fen = game.moves.at(-1)?.fenAfter ?? START_FEN
   const mover = sideToMoveOf(fen)
-  return { ...game, moves: [...game.moves, move], clock: game.clock && pressClock(game.clock, mover, now) }
+  const clock = game.clock && pressClock(game.clock, mover, now)
+  const left = clock ? (mover === 'WHITE' ? clock.white : clock.black) : null
+  return { ...game, moves: [...game.moves, move], clocks: left === null ? game.clocks : [...game.clocks, left], clock }
 }
 
 /**
@@ -62,7 +66,7 @@ export default function PlayPage() {
   const [now, setNow] = useState(() => Date.now())
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
-  const { boardColors } = useTheme()
+  const { boardColors, lastMoveColor } = useTheme()
 
   const fen = game?.moves.at(-1)?.fenAfter ?? START_FEN
   const sideToMove = sideToMoveOf(fen)
@@ -146,7 +150,8 @@ export default function PlayPage() {
     const t = Date.now()
     setError(null)
     setNow(t)
-    setGame({ id: t, you, bot, moves: [], clock: newClock(timeControl, t), end: null })
+    setGame({ id: t, you, bot, moves: [], clocks: [], baseSeconds: timeControl.minutes === null ? null : timeControl.minutes * 60,
+      clock: newClock(timeControl, t), end: null })
   }
 
   function resign() {
@@ -169,7 +174,7 @@ export default function PlayPage() {
   const you = game?.you ?? (colorChoice === 'BLACK' ? 'BLACK' : 'WHITE')
   const lastMove = game?.moves.at(-1)?.uci
   const squareStyles: Record<string, CSSProperties> = lastMove
-    ? { [lastMove.slice(0, 2)]: { background: 'rgba(255, 214, 79, 0.55)' }, [lastMove.slice(2, 4)]: { background: 'rgba(255, 214, 79, 0.55)' } }
+    ? { [lastMove.slice(0, 2)]: { background: lastMoveColor }, [lastMove.slice(2, 4)]: { background: lastMoveColor } }
     : {}
 
   return (
@@ -186,6 +191,8 @@ export default function PlayPage() {
               boardOrientation: you === 'WHITE' ? 'white' : 'black',
               allowDragging: playing,
               canDragPiece: input.canDragPiece,
+              onPieceDrag: input.onPieceDrag,           // dots on the legal squares while dragging
+              onPieceDragCancel: input.onPieceDragCancel,
               onPieceDrop: input.onPieceDrop,
               onSquareClick: input.onSquareClick,   // tap a piece, then tap where it should go
               onSquareMouseDown: input.onSquareMouseDown, // right-click marks a square, right-drag draws an arrow
@@ -300,6 +307,13 @@ function ResultBanner({ end, you }: { end: GameEnd; you: Color }) {
 }
 
 /** Turns the finished game into PGN text, so it can be stored and analysed like any other game. */
+/** 298_200 ms -> "0:04:58.2", the format of PGN %clk comments. */
+function formatClk(ms: number): string {
+  const tenths = Math.floor(Math.max(0, ms) / 100)
+  const s = Math.floor(tenths / 10)
+  return `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}.${tenths % 10}`
+}
+
 function toPgn(game: BotGame): string {
   const botName = `${game.bot.name} (bot)`
   const white = game.you === 'WHITE' ? 'You' : botName
@@ -311,7 +325,10 @@ function toPgn(game: BotGame): string {
     ['Event', 'Game vs bot'], ['Date', date], ['White', white], ['Black', black],
     ['Result', game.end!.result], ['Termination', game.end!.reason],
     [game.you === 'WHITE' ? 'BlackElo' : 'WhiteElo', botElo],
+    ...(game.clock && game.baseSeconds !== null ? [['TimeControl', `${game.baseSeconds}+${game.clock.increment / 1000}`]] : []),
   ].map(([k, v]) => `[${k} "${v}"]`).join('\n')
-  const moves = game.moves.map((m, i) => (i % 2 === 0 ? `${i / 2 + 1}. ${m.san}` : m.san)).join(' ')
+  // "1. e4 {[%clk 0:04:58.2]} e5 {[%clk 0:04:59.0]} …": the review reads these to show time per move.
+  const clk = (i: number) => (game.clocks[i] === undefined ? '' : ` {[%clk ${formatClk(game.clocks[i])}]}`)
+  const moves = game.moves.map((m, i) => (i % 2 === 0 ? `${i / 2 + 1}. ${m.san}` : m.san) + clk(i)).join(' ')
   return `${headers}\n\n${moves} ${game.end!.result}\n`
 }

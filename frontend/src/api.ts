@@ -37,6 +37,7 @@ export interface MoveView {
   san: string
   uci: string
   fenAfter: string
+  timeMs?: number | null // how long the move took (from the clock data in the PGN), when known
 }
 
 export interface GameDetail {

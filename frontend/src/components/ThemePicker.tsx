@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
+import { TEXTURES, type TextureName } from '../boardTextures'
 import { useTheme } from '../theme'
-import { BOARDS, THEMES, type BoardName } from '../themeData'
+import { BOARDS, PIECE_SETS, THEMES, type BoardName } from '../themeData'
 
-/** The 🎨 button in the header: pick a site theme and a board colour. */
+/** The 🎨 button in the header: pick a site theme, a board and a piece set. */
 export default function ThemePicker() {
-  const { theme, setTheme, board, setBoard } = useTheme()
+  const { theme, setTheme, board, setBoard, pieceSet, setPieceSet } = useTheme()
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
 
@@ -23,7 +24,7 @@ export default function ThemePicker() {
     }
   }, [open])
 
-  const boards: { name: BoardName; label: string; light?: string; dark?: string }[] = [
+  const boards: { name: BoardName; label: string; light?: string; dark?: string; texture?: TextureName }[] = [
     { name: 'theme', label: 'Match theme' },
     ...Object.entries(BOARDS).map(([name, b]) => ({ name: name as BoardName, ...b })),
   ]
@@ -53,7 +54,7 @@ export default function ThemePicker() {
             {boards.map((b) => (
               <button key={b.name} className={`swatch ${board === b.name ? 'active' : ''}`} onClick={() => setBoard(b.name)}>
                 {b.light && b.dark ? (
-                  <span className="mini-board">
+                  <span className="mini-board" style={b.texture ? { backgroundImage: TEXTURES[b.texture], backgroundSize: '200px' } : undefined}>
                     <span style={{ background: b.light }} /><span style={{ background: b.dark }} />
                     <span style={{ background: b.dark }} /><span style={{ background: b.light }} />
                   </span>
@@ -64,6 +65,19 @@ export default function ThemePicker() {
               </button>
             ))}
           </div>
+
+          <span className="muted small">Pieces</span>
+          <div className="swatch-grid">
+            {PIECE_SETS.map((p) => (
+              <button key={p.name} className={`swatch ${pieceSet === p.name ? 'active' : ''}`} onClick={() => setPieceSet(p.name)}>
+                {p.name === 'default'
+                  ? <span className="piece-preview default" aria-hidden="true">♞</span>
+                  : <img className="piece-preview" src={`/pieces/${p.name}/wN.svg`} alt="" />}
+                {p.label}
+              </button>
+            ))}
+          </div>
+          <a className="muted small" href="/pieces/CREDITS.md" target="_blank" rel="noopener noreferrer">Piece set credits and licences</a>
         </div>
       )}
     </div>

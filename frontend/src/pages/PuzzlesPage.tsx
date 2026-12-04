@@ -153,6 +153,8 @@ export default function PuzzlesPage() {
             boardOrientation: you === 'WHITE' ? 'white' : 'black',
             allowDragging: !result && !busy,
             canDragPiece: input.canDragPiece,
+            onPieceDrag: input.onPieceDrag,           // dots on the legal squares while dragging
+            onPieceDragCancel: input.onPieceDragCancel,
             onPieceDrop: input.onPieceDrop,
             onSquareClick: input.onSquareClick,
             onSquareMouseDown: input.onSquareMouseDown, // right-click marks a square, right-drag draws an arrow

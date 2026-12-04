@@ -28,7 +28,7 @@ export default function OnlineGamePage() {
   const [boardKey, setBoardKey] = useState(0) // bump to reset the board after a rejected move
   const [error, setError] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
-  const { boardColors } = useTheme()
+  const { boardColors, lastMoveColor } = useTheme()
 
   const receive = useCallback((game: OnlineGame) => setState({ game, receivedAt: Date.now() }), [])
   const reload = useCallback(() => {
@@ -106,7 +106,7 @@ export default function OnlineGamePage() {
   const top: Color = bottom === 'WHITE' ? 'BLACK' : 'WHITE'
   const lastMove = game.moves.at(-1)?.uci
   const squareStyles: Record<string, CSSProperties> = lastMove
-    ? { [lastMove.slice(0, 2)]: { background: 'rgba(255, 214, 79, 0.55)' }, [lastMove.slice(2, 4)]: { background: 'rgba(255, 214, 79, 0.55)' } }
+    ? { [lastMove.slice(0, 2)]: { background: lastMoveColor }, [lastMove.slice(2, 4)]: { background: lastMoveColor } }
     : {}
   const inviteLink = `${location.origin}/online/${game.id}`
   const isCreator = user?.username === game.creator
@@ -124,6 +124,8 @@ export default function OnlineGamePage() {
               boardOrientation: bottom === 'WHITE' ? 'white' : 'black',
               allowDragging: game.status === 'ACTIVE' && you !== null,
               canDragPiece: input.canDragPiece,
+              onPieceDrag: input.onPieceDrag,           // dots on the legal squares while dragging
+              onPieceDragCancel: input.onPieceDragCancel,
               onPieceDrop: input.onPieceDrop,
               onSquareClick: input.onSquareClick,   // tap a piece, then tap where it should go
               onSquareMouseDown: input.onSquareMouseDown, // right-click marks a square, right-drag draws an arrow

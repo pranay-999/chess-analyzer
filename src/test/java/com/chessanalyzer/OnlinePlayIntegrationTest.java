@@ -149,6 +149,9 @@ class OnlinePlayIntegrationTest {
         GameDetail stored = alice.http.get().uri("/api/games/{id}", end.analysisGameId()).retrieve().body(GameDetail.class);
         assertEquals(4, stored.moves().size());
         assertEquals("alice", stored.summary().white());
+        // A 5-minute game: every move recorded its clock, so the review knows how long each one took.
+        assertTrue(stored.moves().stream().allMatch(m -> m.timeMs() != null && m.timeMs() >= 0),
+                stored.moves().toString());
     }
 
     // ------------------------------------------------------------------ helpers

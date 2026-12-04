@@ -15,6 +15,14 @@ public final class PgnWriter {
      * @param uciMoves the moves from the standard starting position
      */
     public static String write(Map<String, String> headers, List<String> uciMoves, String result) {
+        return write(headers, uciMoves, List.of(), result);
+    }
+
+    /**
+     * @param clocksMs time left after each move (may be shorter than the moves, or empty); written as
+     *                 {[%clk 0:09:57.6]} comments, like Chess.com, so the review can show time per move
+     */
+    public static String write(Map<String, String> headers, List<String> uciMoves, List<Long> clocksMs, String result) {
         Map<String, String> all = new LinkedHashMap<>(headers);
         all.put("Result", result);
 
@@ -30,6 +38,9 @@ public final class PgnWriter {
                 pgn.append(i / 2 + 1).append(". ");
             }
             pgn.append(San.toSan(board, move)).append(' ');
+            if (i < clocksMs.size() && clocksMs.get(i) != null) {
+                pgn.append("{[%clk ").append(PgnClocks.format(clocksMs.get(i))).append("]} ");
+            }
             board = board.makeMove(move);
         }
         return pgn.append(result).append('\n').toString();

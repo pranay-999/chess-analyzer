@@ -64,7 +64,7 @@ export default function GamePage() {
   const [engine, setEngine] = useState<EngineName>('stockfish')
   const [depth, setDepth] = useState(ENGINES.stockfish.defaultDepth)
   const [starting, setStarting] = useState(false)
-  const { boardColors } = useTheme() // square colours from the 🎨 menu
+  const { boardColors, lastMoveColor } = useTheme() // square colours from the 🎨 menu
   // Your own line, if you've dragged a piece (null = following the real game).
   const [variation, setVariation] = useState<Variation | null>(null)
   // Legal moves / live engine eval, each remembered together with the FEN they belong to.
@@ -239,7 +239,7 @@ export default function GamePage() {
   let lastMove: string | null = ply > 0 ? moves[ply - 1].uci : null
   let tint = currentEval
     ? `color-mix(in srgb, ${CLASSIFICATION[currentEval.classification].color} 55%, transparent)` // the label's colour
-    : 'rgba(255, 214, 79, 0.55)'
+    : lastMoveColor
   if (exploring) {
     lastMove = variation.moves[variation.index - 1].uci
     tint = 'rgba(90, 160, 255, 0.5)'
@@ -359,6 +359,8 @@ export default function GamePage() {
                 boardOrientation: flipped ? 'black' : 'white',
                 allowDragging: true,
                 canDragPiece: input.canDragPiece,
+                onPieceDrag: input.onPieceDrag,           // dots on the legal squares while dragging
+                onPieceDragCancel: input.onPieceDragCancel,
                 onPieceDrop: input.onPieceDrop,
                 onSquareClick: input.onSquareClick,   // tap a piece, then tap where it should go
                 onSquareMouseDown: input.onSquareMouseDown, // right-click marks a square, right-drag draws an arrow

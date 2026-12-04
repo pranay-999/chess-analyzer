@@ -157,7 +157,10 @@ public class OnlineGameService {
         headers.put("White", white);
         headers.put("Black", black);
         headers.put("Termination", game.getReason());
-        String pgn = PgnWriter.write(headers, game.uciMoves(), game.getResult());
+        if (game.hasClock()) {   // "300+2": lets the review work out how long each move took
+            headers.put("TimeControl", game.getInitialMs() / 1000 + "+" + game.getIncrementMs() / 1000);
+        }
+        String pgn = PgnWriter.write(headers, game.uciMoves(), game.clocksAfterMoves(), game.getResult());
 
         Game stored = Game.online(pgn, white, black, game.getResult(), Instant.now());
         for (PlayedMove m : PgnParser.parse(pgn).replay()) {

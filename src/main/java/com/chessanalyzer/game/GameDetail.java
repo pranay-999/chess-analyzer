@@ -1,6 +1,8 @@
 package com.chessanalyzer.game;
 
 import com.chessanalyzer.chess.OpeningBook;
+import com.chessanalyzer.chess.PgnClocks;
+import com.chessanalyzer.chess.PgnGame;
 import com.chessanalyzer.chess.PgnParser;
 
 import java.util.List;
@@ -20,14 +22,22 @@ public record GameDetail(GameSummary summary, String chesscomUrl, String startFe
         this(summary, chesscomUrl, startFen, moves, null);
     }
 
-    public record MoveView(int ply, String san, String uci, String fenAfter) {
+    /** @param timeMs how long the move took (null when the game has no clock data) */
+    public record MoveView(int ply, String san, String uci, String fenAfter, Long timeMs) {
+        public MoveView(int ply, String san, String uci, String fenAfter) {
+            this(ply, san, uci, fenAfter, null);
+        }
     }
 
     public static GameDetail from(Game g) {
+        PgnGame pgn = PgnParser.parse(g.getPgn());
+        // Time per move, from the %clk comments in the PGN (Chess.com, Lichess, our own bot and online games).
+        List<Long> times = pgn.header("FEN") == null ? PgnClocks.timeSpent(g.getPgn(), pgn.header("TimeControl")) : List.of();
         List<MoveView> moves = g.getMoves().stream()
-                .map(m -> new MoveView(m.getPly(), m.getSan(), m.getUci(), m.getFenAfter()))
+                .map(m -> new MoveView(m.getPly(), m.getSan(), m.getUci(), m.getFenAfter(),
+                        m.getPly() <= times.size() ? times.get(m.getPly() - 1) : null))
                 .toList();
-        String startFen = PgnParser.parse(g.getPgn()).startingBoard().toFen();
+        String startFen = pgn.startingBoard().toFen();
         return new GameDetail(GameSummary.from(g), g.getChesscomUrl(), startFen, moves, openingName(moves));
     }
 

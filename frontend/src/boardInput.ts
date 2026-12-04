@@ -38,6 +38,9 @@ export function useBoardInput({ fen, legal, enabled, onMove, premoveColor = null
   const [queued, setQueued] = useState<{ from: string; to: string } | null>(null)
 
   const selected = picked?.fen === fen ? picked.square : null
+  // The square of the piece being DRAGGED right now (shows its moves like a tap does).
+  const [dragging, setDragging] = useState<{ fen: string; square: string } | null>(null)
+  const dragFrom = dragging?.fen === fen ? dragging.square : null
   const marks = marked.fen === fen ? marked.squares : []
   const sideToMove = fen.split(' ')[1] // "w" or "b"
   const ready = enabled && legal !== null
@@ -79,7 +82,17 @@ export function useBoardInput({ fen, legal, enabled, onMove, premoveColor = null
   }
 
   /** Drag and drop: return true = the piece stays where it was dropped, false = it snaps back. */
+  /** Picking a piece up: show where it can go while it's being dragged. */
+  function onPieceDrag({ square }: { square: string | null }) {
+    if (square) setDragging({ fen, square })
+  }
+
+  function onPieceDragCancel() {
+    setDragging(null)
+  }
+
   function onPieceDrop({ sourceSquare, targetSquare }: { sourceSquare: string; targetSquare: string | null }): boolean {
+    setDragging(null)
     return targetSquare ? play(sourceSquare, targetSquare) : false
   }
 
@@ -130,16 +143,20 @@ export function useBoardInput({ fen, legal, enabled, onMove, premoveColor = null
     inputStyles[premove.from] = { background: 'rgba(90, 160, 255, 0.55)' }
     inputStyles[premove.to] = { background: 'rgba(90, 160, 255, 0.55)' }
   }
-  // Highlight the tapped piece, and put a dot on every square it can move to.
-  if (selected) {
-    inputStyles[selected] = { background: 'rgba(255, 214, 79, 0.7)' }
-    for (const m of movesFrom(selected)) {
+  // Highlight the tapped (or dragged) piece: a dot on every empty square it can go to, a ring
+  // around every piece it can capture. backgroundImage (not "background") keeps the square's own colour.
+  const from = dragFrom ?? selected
+  if (from) {
+    inputStyles[from] = { backgroundColor: 'rgba(255, 214, 79, 0.7)' }
+    for (const m of movesFrom(from)) {
       inputStyles[m.uci.slice(2, 4)] = {
-        background: 'radial-gradient(circle, rgba(20, 20, 20, 0.28) 24%, transparent 26%)',
+        backgroundImage: m.san.includes('x')
+          ? 'radial-gradient(circle, transparent 72%, rgba(20, 20, 20, 0.22) 74%)'   // capture: a ring
+          : 'radial-gradient(circle, rgba(20, 20, 20, 0.22) 24%, transparent 26%)',  // quiet move: a dot
         cursor: 'pointer',
       }
     }
   }
 
-  return { onPieceDrop, onSquareClick, onSquareMouseDown, onSquareMouseUp, canDragPiece, inputStyles, premove }
+  return { onPieceDrag, onPieceDragCancel, onPieceDrop, onSquareClick, onSquareMouseDown, onSquareMouseUp, canDragPiece, inputStyles, premove }
 }

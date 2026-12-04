@@ -24,7 +24,7 @@ export default function OpeningPractice({ target, onDone }: {
   target: PracticeTarget
   onDone: (perfect: boolean) => void // called once at the end (e.g. to refresh the repertoire)
 }) {
-  const { boardColors } = useTheme()
+  const { boardColors, lastMoveColor } = useTheme()
   const [line, setLine] = useState<MoveView[] | null>(null)
   const [done, setDone] = useState(0)            // how many moves of the line are on the board
   const [mistakes, setMistakes] = useState(0)
@@ -115,7 +115,7 @@ export default function OpeningPractice({ target, onDone }: {
     : []
   const last = done > 0 ? line[done - 1].uci : null
   const squareStyles: Record<string, CSSProperties> = last
-    ? { [last.slice(0, 2)]: { background: 'rgba(255, 214, 79, 0.55)' }, [last.slice(2, 4)]: { background: 'rgba(255, 214, 79, 0.55)' } }
+    ? { [last.slice(0, 2)]: { background: lastMoveColor }, [last.slice(2, 4)]: { background: lastMoveColor } }
     : {}
   const yourMoves = line.filter((_, i) => (i % 2 === 0 ? 'w' : 'b') === myColor).length
 
@@ -135,6 +135,8 @@ export default function OpeningPractice({ target, onDone }: {
               boardOrientation: target.color === 'WHITE' ? 'white' : 'black',
               allowDragging: myTurn,
               canDragPiece: input.canDragPiece,
+              onPieceDrag: input.onPieceDrag,           // dots on the legal squares while dragging
+              onPieceDragCancel: input.onPieceDragCancel,
               onPieceDrop: input.onPieceDrop,
               onSquareClick: input.onSquareClick,
               onSquareMouseDown: input.onSquareMouseDown,

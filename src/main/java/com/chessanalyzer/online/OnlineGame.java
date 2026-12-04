@@ -77,6 +77,10 @@ public class OnlineGame {
     @Column(nullable = false, columnDefinition = "text")
     private String moves = "";
 
+    /** Time left (ms) after each move, space-separated like `moves`; empty for untimed games. */
+    @Column(nullable = false, columnDefinition = "text")
+    private String clocks = "";
+
     private String result;
     private String reason;
     private Long gameId;             // the stored copy in "games", once finished
@@ -140,6 +144,10 @@ public class OnlineGame {
         }
         GameState next = state.play(Move.fromUci(uci));   // throws IllegalArgumentException if illegal
         moves = moves.isEmpty() ? uci : moves + " " + uci;
+        if (hasClock()) {
+            String left = String.valueOf(color == Color.WHITE ? whiteMs : blackMs);
+            clocks = clocks.isEmpty() ? left : clocks + " " + left;
+        }
         turnStartedAt = now;
         if (next.status().isOver()) {
             finish(next.result(), describe(next.status()));
@@ -180,6 +188,11 @@ public class OnlineGame {
 
     public List<String> uciMoves() {
         return moves.isEmpty() ? List.of() : Arrays.asList(moves.split(" "));
+    }
+
+    /** Time left after each move, in ms (empty for untimed games). */
+    public List<Long> clocksAfterMoves() {
+        return clocks.isEmpty() ? List.of() : Arrays.stream(clocks.split(" ")).map(Long::valueOf).toList();
     }
 
     /** Time left for {@code color} at {@code now}; only the side to move is ticking. */

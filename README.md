@@ -12,7 +12,7 @@ A full-stack app with a Spring Boot backend, PostgreSQL, Stockfish, and a chess 
 ![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-173-brightgreen)
+![Tests](https://img.shields.io/badge/tests-179-brightgreen)
 
 <!-- Live demo: add the badge here once it's deployed on Render, e.g.
 [![Live demo](https://img.shields.io/badge/Live%20demo-open-success?style=for-the-badge)](https://YOUR-APP.onrender.com) -->
@@ -50,6 +50,7 @@ A full-stack app with a Spring Boot backend, PostgreSQL, Stockfish, and a chess 
 - **Bots** with clocks: 7 levels, from my own engine at depth 1 to full-strength Stockfish.
 - **Online games** against other people: accounts or guest play, a live lobby and invite links, moves over **WebSockets**. Server-side clocks and rules mean the browser can't cheat.
 - **Pre-moves**, drag or tap to move, your own arrows (right-drag) and marked squares (right-click), move sounds.
+- **Looks**: textured boards (Ice, Marble, Wood) drawn in code, 3 piece sets ([credits](frontend/public/pieces/CREDITS.md)), legal-move dots while dragging, and **time spent on every move** from the game's clock data.
 
 ### Everywhere
 - **Free analysis board**: play moves for both sides, with engine lines, the opening name and the games database.
@@ -119,7 +120,7 @@ flowchart LR
         SVC --> CORE["Chess core + opening book<br/>(plain Java)"]
     end
 
-    REPO --> DB[("PostgreSQL<br/>Flyway V1–V8")]
+    REPO --> DB[("PostgreSQL<br/>Flyway V1–V9")]
     JDBC --> DB
     SVC -- RestClient --> EXT["Chess.com, Lichess<br/>public APIs"]
     ENG --> SF["Stockfish process<br/>(UCI over stdin/stdout)"]
@@ -183,7 +184,7 @@ Errors use the standard `application/problem+json` format (RFC 9457).
 ## Testing
 
 ```bash
-mvn test        # 173 tests; needs Docker running (Testcontainers)
+mvn test        # 179 tests; needs Docker running (Testcontainers)
 ```
 
 - **Perft tests**: move generation matches published node counts exactly (also checked once by hand on 463 real Chess.com games, 40,964 moves).
@@ -224,6 +225,5 @@ I built this to learn Java and Spring Boot properly. Every phase has a write-up 
 ## Roadmap
 
 - My engine: bitboards, a transposition table and null-move pruning
-- Time spent per move in the review (from Chess.com's `%clk` comments)
 - Draw offers and rematches in online games
 - Count Misses in the stats dashboard

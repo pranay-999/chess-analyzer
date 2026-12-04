@@ -5,16 +5,51 @@
 // every colour on the page follows. The board is drawn by react-chessboard from
 // JavaScript, so its square colours come from this context instead of CSS.
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
-import { BOARDS, THEME_BOARD, type BoardName, type ThemeName } from './themeData'
+import { createContext, useContext, useEffect, useState, type CSSProperties, type JSX, type ReactNode } from 'react'
+import { defaultBoardStyle } from 'react-chessboard'
+import { TEXTURES } from './boardTextures'
+import { BOARDS, THEME_BOARD, type BoardName, type PieceSetName, type ThemeName } from './themeData'
 
 interface ThemeState {
   theme: ThemeName
   setTheme: (t: ThemeName) => void
   board: BoardName
   setBoard: (b: BoardName) => void
-  /** Ready to pass to <Chessboard options={{ ...boardColors }} /> */
-  boardColors: { lightSquareStyle: { backgroundColor: string }; darkSquareStyle: { backgroundColor: string } }
+  pieceSet: PieceSetName
+  setPieceSet: (p: PieceSetName) => void
+  /**
+   * Everything a board's look needs, ready to pass to <Chessboard options={{ ...boardColors }} />:
+   * square colours, the texture under them (boardStyle) and, for image piece sets, the pieces.
+   */
+  boardColors: {
+    lightSquareStyle: CSSProperties
+    darkSquareStyle: CSSProperties
+    boardStyle: CSSProperties
+    pieces?: PieceImages
+  }
+  /** Last-move highlight that suits the current board (e.g. light blue on Ice). */
+  lastMoveColor: string
+}
+
+type PieceImages = Record<string, () => JSX.Element>
+const PIECE_TYPES = ['wK', 'wQ', 'wR', 'wB', 'wN', 'wP', 'bK', 'bQ', 'bR', 'bB', 'bN', 'bP']
+
+/**
+ * react-chessboard draws each piece with a function per piece type ("wK", "bN"…). For an image
+ * set we hand it functions that return <img> tags. Built once per set (a Map is the cache), so the
+ * board doesn't get brand-new functions, and re-draw every piece, on each render.
+ */
+const pieceCache = new Map<PieceSetName, PieceImages>()
+function pieceImages(set: PieceSetName): PieceImages | undefined {
+  if (set === 'default') return undefined
+  let images = pieceCache.get(set)
+  if (!images) {
+    images = Object.fromEntries(PIECE_TYPES.map((type) => [type, () => (
+      <img src={`/pieces/${set}/${type}.svg`} alt="" draggable={false} style={{ width: '100%', height: '100%', display: 'block' }} />
+    )]))
+    pieceCache.set(set, images)
+  }
+  return images
 }
 
 const ThemeContext = createContext<ThemeState | null>(null)
@@ -40,6 +75,7 @@ const prefersDark = () => window.matchMedia('(prefers-color-scheme: dark)').matc
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<ThemeName>(() => load('theme', 'club'))
   const [board, setBoardState] = useState<BoardName>(() => load('board', 'theme'))
+  const [pieceSet, setPieceSetState] = useState<PieceSetName>(() => load('pieces', 'default'))
   const [systemDark, setSystemDark] = useState(prefersDark)
 
   // In "auto", follow the device when it switches between light and dark (e.g. at sunset).
@@ -69,10 +105,21 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       setBoardState(b)
       save('board', b)
     },
+    pieceSet,
+    setPieceSet: (p) => {
+      setPieceSetState(p)
+      save('pieces', p)
+    },
     boardColors: {
       lightSquareStyle: { backgroundColor: boardStyle.light },
       darkSquareStyle: { backgroundColor: boardStyle.dark },
+      // The library's own board style (a CSS grid) plus, for textured boards, the texture under the squares.
+      boardStyle: boardStyle.texture
+        ? { ...defaultBoardStyle(8), backgroundImage: TEXTURES[boardStyle.texture], backgroundSize: 'cover' }
+        : defaultBoardStyle(8),
+      pieces: pieceImages(pieceSet),
     },
+    lastMoveColor: boardStyle.highlight,
   }
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
 }

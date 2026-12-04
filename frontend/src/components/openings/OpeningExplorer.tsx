@@ -32,7 +32,7 @@ export default function OpeningExplorer({ initialPath, onPractise, onSaved }: {
   onPractise?: (san: string[], color: Color, name: string | null) => void // absent = no practice buttons
   onSaved?: () => void // a line was added to the repertoire (so the page reloads its list)
 }) {
-  const { boardColors } = useTheme()
+  const { boardColors, lastMoveColor } = useTheme()
   const { user } = useAuth()
   const [path, setPath] = useState<PathMove[]>(initialPath)
   const [index, setIndex] = useState(initialPath.length) // how many moves of the path are on the board
@@ -117,7 +117,7 @@ export default function OpeningExplorer({ initialPath, onPractise, onSaved }: {
   const arrows = continuations.slice(0, 3).map((c, i) => ({ startSquare: c.uci.slice(0, 2), endSquare: c.uci.slice(2, 4), color: ARROWS[i] }))
   const last = index > 0 ? path[index - 1].uci : null
   const squareStyles: Record<string, CSSProperties> = last
-    ? { [last.slice(0, 2)]: { background: 'rgba(255, 214, 79, 0.55)' }, [last.slice(2, 4)]: { background: 'rgba(255, 214, 79, 0.55)' } }
+    ? { [last.slice(0, 2)]: { background: lastMoveColor }, [last.slice(2, 4)]: { background: lastMoveColor } }
     : {}
 
   return (
@@ -136,6 +136,8 @@ export default function OpeningExplorer({ initialPath, onPractise, onSaved }: {
               position: fen,
               boardOrientation: flipped ? 'black' : 'white',
               canDragPiece: input.canDragPiece,
+              onPieceDrag: input.onPieceDrag,           // dots on the legal squares while dragging
+              onPieceDragCancel: input.onPieceDragCancel,
               onPieceDrop: input.onPieceDrop,
               onSquareClick: input.onSquareClick,
               onSquareMouseDown: input.onSquareMouseDown,

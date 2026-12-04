@@ -772,3 +772,15 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
 
 .analyze-page { display: flex; flex-direction: column; gap: 16px; }
 .analyze-page > h1 { margin: 0; }
+.piece-preview { width: 26px; height: 26px; display: block; }
+.piece-preview.default { font-size: 24px; line-height: 26px; text-align: center; color: var(--text); }
+.picker-menu { max-height: calc(100vh - 80px); overflow-y: auto; }
+
+/* time per move, at the end of each move row */
+.move-table .move-row.timed { grid-template-columns: 48px 1fr 1fr 70px; }
+.move-times { display: flex; flex-direction: column; gap: 2px; padding: 3px 4px; }
+.time-bar { display: flex; align-items: center; gap: 4px; height: 9px; font-size: 9.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.time-bar .bar { height: 7px; flex: none; border-radius: 1px; }
+.time-bar.w .bar { background: #e9e7e2; }
+.time-bar.b .bar { background: #6f6d68; }
+.time-bar .secs { white-space: nowrap; }
