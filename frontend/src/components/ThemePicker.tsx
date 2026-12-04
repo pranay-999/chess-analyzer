@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { TEXTURES, type TextureName } from '../boardTextures'
 import { useTheme } from '../theme'
-import { BOARDS, PIECE_SETS, THEME_SETS, THEMES, type BoardName } from '../themeData'
+import { BOARD_SIZE_MAX, BOARD_SIZE_MIN, BOARDS, PIECE_SETS, THEME_SETS, THEMES, type BoardName } from '../themeData'
 
 /** The 🎨 button in the header: pick a site theme, a board and a piece set. */
 export default function ThemePicker() {
-  const { theme, setTheme, board, setBoard, pieceSet, setPieceSet } = useTheme()
+  const { theme, setTheme, board, setBoard, pieceSet, setPieceSet, boardSize, setBoardSize } = useTheme()
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
 
@@ -36,6 +36,17 @@ export default function ThemePicker() {
       </button>
       {open && (
         <div className="picker-menu" role="dialog" aria-label="Appearance">
+          <div className="size-row">
+            <label htmlFor="board-size" className="muted small">Board size{boardSize ? ` · ${boardSize}px` : ''}</label>
+            <label className="small fit-toggle">
+              <input type="checkbox" checked={boardSize === null} onChange={(e) => setBoardSize(e.target.checked ? null : 760)} />
+              Fit to screen
+            </label>
+          </div>
+          <input id="board-size" type="range" min={BOARD_SIZE_MIN} max={BOARD_SIZE_MAX} step={10}
+                 value={boardSize ?? 600} onChange={(e) => setBoardSize(Number(e.target.value))} />
+          <span className="muted small hint-line">Tip: you can also drag the board's bottom-right corner.</span>
+
           <span className="muted small">Theme sets (page + board + pieces)</span>
           <div className="set-grid">
             {THEME_SETS.map((set) => {

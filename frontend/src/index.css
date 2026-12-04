@@ -623,7 +623,8 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
 .game-layout { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
 /* The board grows to 600px, but never so tall that the player strips leave the screen
    (header + two strips ≈ 200px); never smaller than 300px. */
-.board-column { flex: 0 1 600px; min-width: 0; width: 100%; max-width: max(300px, min(600px, calc(100vh - 200px))); }
+.board-column { flex: 0 1 var(--board-size, 600px); min-width: 0; width: 100%; max-width: var(--board-size, max(300px, min(600px, calc(100vh - 200px)))); }
+/* --board-size is set from the 🎨 menu or the board's corner handle (theme.tsx); without it the board fits the screen. */
 .side-column { flex: 1 1 320px; min-width: 0; }
 
 .accuracy { margin-left: auto; background: var(--panel-2); border-radius: 6px; padding: 2px 8px; font-weight: 600; }
@@ -981,3 +982,18 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
 .set-board { display: grid; grid-template-columns: 1fr 1fr; width: 34px; height: 34px; border-radius: 4px; overflow: hidden; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); }
 .set-label { font-size: 11px; font-weight: 700; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7); text-align: center; line-height: 1.1; }
 .picker-menu { -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+
+/* ---------- board size: slider in the 🎨 menu + corner handle ---------- */
+.size-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.fit-toggle { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+.fit-toggle input, #board-size { accent-color: var(--accent); }
+#board-size { width: 100%; }
+.hint-line { margin-top: -4px; }
+.board-frame { position: relative; }
+.resize-handle {
+  position: absolute; right: -6px; bottom: 16px; width: 18px; height: 18px; cursor: nwse-resize; touch-action: none;
+  background: linear-gradient(135deg, transparent 45%, var(--muted) 45%, var(--muted) 55%, transparent 55%, transparent 70%, var(--muted) 70%, var(--muted) 80%, transparent 80%);
+  opacity: 0.55; border-radius: 3px;
+}
+.resize-handle:hover { opacity: 1; }
+@media (max-width: 700px) { .resize-handle { display: none; } } /* phones: the board already fills the width */

@@ -8,7 +8,7 @@
 import { createContext, useContext, useEffect, useState, type CSSProperties, type JSX, type ReactNode } from 'react'
 import { defaultBoardStyle } from 'react-chessboard'
 import { TEXTURES } from './boardTextures'
-import { BOARDS, THEME_BOARD, type BoardName, type PieceSetName, type ThemeName } from './themeData'
+import { BOARD_SIZE_MAX, BOARD_SIZE_MIN, BOARDS, THEME_BOARD, type BoardName, type PieceSetName, type ThemeName } from './themeData'
 
 interface ThemeState {
   theme: ThemeName
@@ -17,6 +17,9 @@ interface ThemeState {
   setBoard: (b: BoardName) => void
   pieceSet: PieceSetName
   setPieceSet: (p: PieceSetName) => void
+  /** Width of the board column in px, or null = fit the screen automatically. */
+  boardSize: number | null
+  setBoardSize: (px: number | null) => void
   /**
    * Everything a board's look needs, ready to pass to <Chessboard options={{ ...boardColors }} />:
    * square colours, the texture under them (boardStyle) and, for image piece sets, the pieces.
@@ -79,6 +82,17 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<ThemeName>(() => load('theme', 'club'))
   const [board, setBoardState] = useState<BoardName>(() => load('board', 'theme'))
   const [pieceSet, setPieceSetState] = useState<PieceSetName>(() => load('pieces', 'default'))
+  const [boardSize, setBoardSizeState] = useState<number | null>(() => {
+    const saved = Number(load('boardSize', ''))
+    return saved >= BOARD_SIZE_MIN ? Math.min(saved, BOARD_SIZE_MAX) : null
+  })
+
+  // The size lives in ONE CSS variable on <html>; the CSS uses it for every board (see .board-column).
+  useEffect(() => {
+    const root = document.documentElement.style
+    if (boardSize === null) root.removeProperty('--board-size')
+    else root.setProperty('--board-size', `${boardSize}px`)
+  }, [boardSize])
   const [systemDark, setSystemDark] = useState(prefersDark)
 
   // In "auto", follow the device when it switches between light and dark (e.g. at sunset).
@@ -112,6 +126,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     setPieceSet: (p) => {
       setPieceSetState(p)
       save('pieces', p)
+    },
+    boardSize,
+    setBoardSize: (px) => {
+      const value = px === null ? null : Math.round(Math.min(BOARD_SIZE_MAX, Math.max(BOARD_SIZE_MIN, px)))
+      setBoardSizeState(value)
+      save('boardSize', value === null ? '' : String(value))
     },
     boardColors: {
       lightSquareStyle: { backgroundColor: boardStyle.light, ...(boardStyle.sheen ? { backgroundImage: SHEEN } : {}) },

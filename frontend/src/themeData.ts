@@ -88,3 +88,7 @@ export const THEME_SETS: { label: string; theme: ThemeName; board: Exclude<Board
   { label: 'Library', theme: 'wood', board: 'wood', pieces: 'merida' },
   { label: 'Marble Hall', theme: 'dark', board: 'marble', pieces: 'maestro' },
 ]
+
+/** Board size limits (px of the board column), for the 🎨 slider and the corner drag handle. */
+export const BOARD_SIZE_MIN = 320
+export const BOARD_SIZE_MAX = 1100

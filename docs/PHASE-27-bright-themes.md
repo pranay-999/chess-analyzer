@@ -32,3 +32,14 @@ top-left and a little shade bottom-right, drawn over the square's own colour (`s
 
 The 🎨 menu now starts with one-click sets (page + board + pieces that go together): Club, Icy Sea,
 Sunset, Royal, Candy Glass, Daylight, Library, Marble Hall. You can still change any part afterwards.
+
+## Board size
+
+Two ways to resize every board, remembered per browser:
+- 🎨 menu → **Board size** slider (320–1100 px), or tick **Fit to screen** for the automatic size;
+- drag the small handle at the **board's bottom-right corner**.
+
+The size is one CSS variable on `<html>` (`--board-size`, set by `theme.tsx`); `.board-column` uses it
+for its width, falling back to the old fit-the-screen rule when it isn't set. The handle uses
+**pointer events** (mouse, touch and pen in one API) with `setPointerCapture`, so a fast drag keeps
+working even when the pointer leaves the handle.
