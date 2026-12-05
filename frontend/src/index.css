@@ -1096,3 +1096,29 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
   background: var(--panel); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35); }
 .more-menu button { font: inherit; text-align: left; color: var(--text); background: none; border: none; border-radius: 6px; padding: 8px 10px; cursor: pointer; }
 .more-menu button:hover { background: var(--panel-2); }
+
+/* ---------- game review: fits the screen like Chess.com (Phase 33) ---------- */
+.panel-header { position: relative; }
+.header-icon {
+  position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+  font: inherit; font-size: 18px; line-height: 1; padding: 4px 8px; border-radius: 6px; cursor: pointer;
+  background: none; border: none; color: var(--muted);
+}
+.header-icon.on { color: var(--text); }
+.header-icon:hover { background: var(--panel-2); }
+/* No stripes or separator lines in the review's move list; the labelled moves stand out in bold colour. */
+.review-layout .move-row:nth-child(odd) { background: none; }
+.review-layout .move-table-title { border-bottom: none; }
+.review-layout .game-panel .ply-counter { border-top: none; }
+.review-layout .move-table .move span[style] { font-weight: 800; }
+/* Wide screens: the panel is exactly one screen tall and stays put; only the move list scrolls. */
+@media (min-width: 701px) {
+  main.container:has(.review-layout) { padding-top: 12px; padding-bottom: 12px; }
+  .review-layout .side-column { position: sticky; top: 12px; align-self: flex-start; height: calc(100vh - 24px); }
+  .review-layout .game-panel { height: 100%; }
+  .review-layout .panel-body { flex: 1; min-height: 0; overflow-y: auto; }
+  .review-layout .panel-body:has(.move-table) { overflow: hidden; }
+  .review-layout .move-table { flex: 1; min-height: 120px; display: flex; flex-direction: column; }
+  .review-layout .move-table .move-list { flex: 1; min-height: 0; max-height: none; }
+  .review-layout .graph-box .eval-graph { height: 70px; }
+}

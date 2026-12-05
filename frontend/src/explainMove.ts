@@ -124,3 +124,29 @@ export async function explainMove(game: GameDetail, ply: number, evaluation: Mov
   }
   return { threat, better }
 }
+
+/** Centipawns from one side's view (a mate counts as a huge score), capped so +12 and +25 compare alike. */
+function sideScore(cp: number | null, mate: number | null, side: Color): number {
+  const white = mate !== null ? (mate > 0 ? 100000 : -100000) : Math.max(-1500, Math.min(1500, cp ?? 0))
+  return side === 'WHITE' ? white : -white
+}
+
+/**
+ * The threat a move creates: what its player would play next if the opponent did nothing
+ * (we "pass" by flipping the side to move in the FEN). It's only a threat if that next move is
+ * forcing (a capture, check or mate) and would gain at least 1.5 pawns. Not after a check (the king could be taken).
+ */
+export async function findThreat(fenAfter: string, mover: Color, evalAfter: MoveEval, san: string)
+  : Promise<{ uci: string; san: string } | null> {
+  if (san.includes('+') || san.includes('#')) return null
+  const parts = fenAfter.split(' ')
+  parts[1] = parts[1] === 'w' ? 'b' : 'w'
+  parts[3] = '-'
+  const [line] = await api.engineLines(parts.join(' '), 12, 1)
+  if (!line || line.uci.length === 0) return null
+  const now = sideScore(evalAfter.evalCp, evalAfter.mateIn, mover)
+  const ifPass = sideScore(line.cp, line.mate, mover)
+  // A threat is something forcing: a capture, a check or a mate (not a quiet improving move like castling).
+  const forcing = /[x+#]/.test(line.san[0]) || line.mate !== null
+  return forcing && ifPass - now >= 150 ? { uci: line.uci[0], san: line.san[0] } : null
+}

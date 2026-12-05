@@ -8,7 +8,6 @@ import { CLASSIFICATION, explain, formatEval, moverOf, whiteWinPercent } from '.
 import AddToCollection from '../components/analysis/AddToCollection'
 import BoardFrame from '../components/BoardFrame'
 import ClassIcon from '../components/ClassIcon'
-import EngineLines from '../components/EngineLines'
 import EvalBar from '../components/EvalBar'
 import EvalGraph from '../components/EvalGraph'
 import KeyMoments from '../components/KeyMoments'
@@ -23,9 +22,13 @@ import { useTheme } from '../theme'
 import { useBoardInput } from '../boardInput'
 import { PHASES, phaseAccuracy } from '../report'
 import { useMoveSound } from '../sounds'
-import { explainMove, type Explanation } from '../explainMove'
+import { explainMove, findThreat, type Explanation } from '../explainMove'
 
 /** The two engines the backend offers, with sensible depth choices for each. */
+// Moves whose arrow shows what they threaten / moves whose arrows show the punishment and the better move.
+const GOOD: string[] = ['BRILLIANT', 'GREAT', 'BEST', 'GOOD']
+const BAD: string[] = ['INACCURACY', 'MISTAKE', 'MISS', 'BLUNDER']
+
 const ENGINES: Record<EngineName, { label: string; depths: { value: number; label: string }[]; defaultDepth: number }> = {
   stockfish: {
     label: 'Stockfish 17',
@@ -79,6 +82,24 @@ export default function GamePage() {
   // 💡 Explain: once switched on it stays on, explaining every move you step to (see explainMove.ts).
   const [explainOn, setExplainOn] = useState(false)
   const [explanation, setExplanation] = useState<{ ply: number; data: Explanation | null; error?: string } | null>(null)
+  // The review's arrows (the threat / the reply / the better move), like Chess.com. 🏹 in the header hides them.
+  const [reviewArrows, setReviewArrowsState] = useState(() => {
+    try {
+      return localStorage.getItem('reviewArrows') !== 'off'
+    } catch {
+      return true
+    }
+  })
+  function setReviewArrows(on: boolean) {
+    setReviewArrowsState(on)
+    try {
+      localStorage.setItem('reviewArrows', on ? 'on' : 'off')
+    } catch {
+      // not remembered: fine
+    }
+  }
+  // The threat a good move creates (see findThreat), for the move on the board.
+  const [threat, setThreat] = useState<{ ply: number; uci: string; san: string } | null>(null)
   const [showGraph, setShowGraphState] = useState(() => {
     try {
       return localStorage.getItem('graph') !== 'hidden'
@@ -191,6 +212,19 @@ export default function GamePage() {
     return () => { current = false }
   }, [game, explainPly, explainEval])
 
+  // 6c. A good move: does it threaten something? (A bad move shows the opponent's reply instead: no engine call.)
+  const threatPly = !variation && game && ply > 0 ? ply : null
+  const threatEval = threatPly !== null && analysis?.status === 'DONE' ? analysis.moves.find((m) => m.ply === threatPly) : undefined
+  useEffect(() => {
+    if (threatPly === null || !game || !threatEval || !GOOD.includes(threatEval.classification)) return
+    let current = true
+    const move = game.moves[threatPly - 1]
+    findThreat(move.fenAfter, moverOf(threatPly, game.startFen), threatEval, move.san)
+      .then((t) => { if (current && t) setThreat({ ply: threatPly, ...t }) })
+      .catch(() => {})
+    return () => { current = false }
+  }, [game, threatPly, threatEval])
+
   // 6. Keyboard: ← → step (inside the variation if one is open), Home/End jump, Esc leaves the variation.
   useEffect(() => {
     if (!game) return
@@ -294,11 +328,22 @@ export default function GamePage() {
   const arrowWanted = showArrows || retrying?.verdict?.kind === 'revealed'
   const arrow = (uci: string, color: string) => ({ startSquare: uci.slice(0, 2), endSquare: uci.slice(2, 4), color })
   const GREEN = 'rgba(129, 182, 76, 0.85)'
-  // With 💡 Explain on: red = the opponent's best reply (the threat), green = what you should have played.
+  const RED = 'rgba(230, 80, 60, 0.85)'
+  // The review's own arrows, like Chess.com:
+  //   bad move  → green = what you should have played, red = how the opponent punishes it
+  //   good move → red = what it threatens (if anything)
+  const kind = !exploring && !retrying ? currentEval?.classification : undefined
+  const reviewArrowList = !reviewArrows || !kind ? []
+    : BAD.includes(kind)
+      ? [...(currentEval?.bestMoveUci && currentEval.bestMoveUci !== moves[ply - 1].uci ? [arrow(currentEval.bestMoveUci, GREEN)] : []),
+         ...(nextBest?.bestMoveUci ? [arrow(nextBest.bestMoveUci, RED)] : [])]
+      : threat?.ply === ply ? [arrow(threat.uci, RED)] : []
+  // With 💡 Explain on, its arrows (same colours) take over.
   const explained = explanation?.ply === ply && !variation && explainOn ? explanation.data : null
   const arrows = explained
     ? [...(explained.better ? [arrow(explained.better.uci, GREEN)] : []),
-       ...(explained.threat ? [arrow(explained.threat.uci, 'rgba(230, 80, 60, 0.85)')] : [])]
+       ...(explained.threat ? [arrow(explained.threat.uci, RED)] : [])]
+    : reviewArrowList.length ? reviewArrowList
     : bestUci && arrowWanted ? [arrow(bestUci, GREEN)] : []
 
   // Eval bar: live eval inside your variation, otherwise the stored analysis.
@@ -320,14 +365,6 @@ export default function GamePage() {
       return
     }
     setVariation(playInVariation(variation, ply, move))
-  }
-
-  /** A clicked engine line: play it from the current position as your own variation. */
-  async function playEngineLine(uci: string[]) {
-    const steps = await api.playMoves(fen, uci)
-    let next = variation
-    for (const step of steps) next = playInVariation(next, ply, step)
-    if (next) setVariation(next)
   }
 
   /** "Best move": go back before move p and play Stockfish's choice there instead, as your own line. */
@@ -388,7 +425,7 @@ export default function GamePage() {
   )
 
   return (
-    <div className="game-layout">
+    <div className="game-layout review-layout">
       {/* ----- left: board ----- */}
       <div className="board-column">
         {strip(top)}
@@ -428,7 +465,11 @@ export default function GamePage() {
       {/* ----- right: one panel with tabs, like a game screen; the move buttons stay at its bottom ----- */}
       <aside className="side-column">
         <div className="game-panel">
-          <div className="panel-header"><span aria-hidden="true">⭐</span> Game Review</div>
+          <div className="panel-header">
+            <span aria-hidden="true">⭐</span> Game Review
+            <button className={`header-icon ${reviewArrows ? 'on' : ''}`} onClick={() => setReviewArrows(!reviewArrows)}
+                    aria-pressed={reviewArrows} title={reviewArrows ? 'Hide the review arrows' : 'Show the review arrows'}>➚</button>
+          </div>
           <div className="panel-tabs" role="tablist">
             {([['moves', 'Moves'], ['report', 'Report'], ['info', 'Info']] as const).map(([key, label]) => (
               <button key={key} role="tab" aria-selected={tab === key}
@@ -439,8 +480,6 @@ export default function GamePage() {
           <div className="panel-body">
             {tab === 'moves' && (
               <>
-                {/* Stockfish's top lines for the position on the board (hidden during Retry: no spoilers). */}
-                {!retrying && <EngineLines fen={fen} onPlay={(uci) => void playEngineLine(uci)} />}
                 {retrying
                   ? <RetryCard ply={retrying.ply} game={game} verdict={retrying.verdict}
                                onTryAgain={() => { setVariation(null); setRetry({ ply: retrying.ply, verdict: null }) }}
@@ -453,7 +492,8 @@ export default function GamePage() {
                   : <MoveInsight ply={ply} game={game} evaluation={currentEval} nextBest={nextBest} onRetry={() => startRetry(ply)}
                                  onShowBest={() => void showBest(ply)} onNext={() => step(1)}
                                  explainOn={explainOn} onExplain={() => setExplainOn(!explainOn)}
-                                 explanation={explanation?.ply === ply ? explanation : null} />}
+                                 explanation={explanation?.ply === ply ? explanation : null}
+                                 threatSan={threat?.ply === ply ? threat.san : null} />}
                 {total > 0 && (
                   <MoveList moves={moves} evals={evalByPly} currentPly={ply} onSelect={go}
                             title={game.opening ?? summary.openingEco} startsWithBlack={startFen.split(' ')[1] === 'b'} />
@@ -509,8 +549,9 @@ export default function GamePage() {
 }
 
 /** The box that explains the current move: its verdict and what was better. */
-function MoveInsight({ ply, game, evaluation, nextBest, onRetry, onShowBest, onNext, explainOn, onExplain, explanation }: {
+function MoveInsight({ ply, game, evaluation, nextBest, onRetry, onShowBest, onNext, explainOn, onExplain, explanation, threatSan }: {
   ply: number
+  threatSan: string | null
   explainOn: boolean
   onExplain: () => void
   explanation: { data: Explanation | null; error?: string } | null
@@ -521,7 +562,6 @@ function MoveInsight({ ply, game, evaluation, nextBest, onRetry, onShowBest, onN
   onShowBest: () => void
   onNext: () => void
 }) {
-  const { showArrows } = useTheme()
   if (ply === 0) {
     const noMoves = game.moves.length === 0   // a pasted FEN
     return (
@@ -557,6 +597,10 @@ function MoveInsight({ ply, game, evaluation, nextBest, onRetry, onShowBest, onN
               {evaluation.cpLoss ? <span className="muted"> (you lost {(evaluation.cpLoss / 100).toFixed(1)} pawns)</span> : null}
             </span>
           )}
+          {threatSan && kind && GOOD.includes(kind) && !explainOn && <span>It threatens <strong>{threatSan}</strong>.</span>}
+          {nextBest?.bestMoveSan && kind && BAD.includes(kind) && !explainOn && (
+            <span>Now {moverOf(ply + 1, game.startFen) === 'WHITE' ? 'White' : 'Black'} can play <strong>{nextBest.bestMoveSan}</strong>.</span>
+          )}
           {!evaluation && <span className="muted">Analyse the game to see how good each move was.</span>}
           {explainOn && (
             explanation === null ? <span className="muted">💡 Looking ahead…</span>
@@ -585,9 +629,6 @@ function MoveInsight({ ply, game, evaluation, nextBest, onRetry, onShowBest, onN
         )}
         {ply < game.moves.length && <button className="btn primary" onClick={onNext}>Next →</button>}
       </div>
-      {nextBest?.bestMoveSan && !explainOn && (
-        <span className="muted small">Engine's move here: <strong className="best-text">{nextBest.bestMoveSan}</strong>{showArrows && ' (green arrow)'}</span>
-      )}
     </>
   )
 }
