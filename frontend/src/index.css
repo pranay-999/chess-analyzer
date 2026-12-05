@@ -856,6 +856,17 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
 .bubble .muted { color: #6b6964; }
 .coach-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 6px; }
 .coach-actions .btn { justify-content: center; font-weight: 700; }
+.coach-actions .btn.active { background: var(--accent); color: var(--on-accent); }
+/* 💡 Explain: the threat (red, like its arrow) and the better move (green) */
+.explain { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid #e3e1dc; padding-top: 8px; }
+.explain-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+.explain-dot.threat { background: rgb(230, 80, 60); }
+.explain-dot.better { background: rgb(129, 182, 76); }
+.explain-line { color: #6b6964; font-size: 13px; margin: 2px 0 0 16px; }
+/* the evaluation graph, under the moves in the review panel (can be hidden) */
+.graph-box { display: flex; flex-direction: column; gap: 4px; margin: 0 12px; }
+.graph-box .eval-graph { height: 80px; }
+.graph-toggle { align-self: flex-end; color: var(--muted); text-decoration: none; margin-right: 12px; }
 
 /* ---------- openings page ---------- */
 .openings-page { display: flex; flex-direction: column; gap: 16px; }

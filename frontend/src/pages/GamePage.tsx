@@ -23,6 +23,7 @@ import { useTheme } from '../theme'
 import { useBoardInput } from '../boardInput'
 import { PHASES, phaseAccuracy } from '../report'
 import { useMoveSound } from '../sounds'
+import { explainMove, type Explanation } from '../explainMove'
 
 /** The two engines the backend offers, with sensible depth choices for each. */
 const ENGINES: Record<EngineName, { label: string; depths: { value: number; label: string }[]; defaultDepth: number }> = {
@@ -75,6 +76,24 @@ export default function GamePage() {
   const [retry, setRetry] = useState<{ ply: number; verdict: RetryVerdict | null } | null>(null)
   const [tab, setTab] = useState<'moves' | 'report' | 'info'>('moves') // the side panel's tabs
   const [autoplay, setAutoplay] = useState(false)                      // ⏵: step through the game by itself
+  // 💡 Explain: once switched on it stays on, explaining every move you step to (see explainMove.ts).
+  const [explainOn, setExplainOn] = useState(false)
+  const [explanation, setExplanation] = useState<{ ply: number; data: Explanation | null; error?: string } | null>(null)
+  const [showGraph, setShowGraphState] = useState(() => {
+    try {
+      return localStorage.getItem('graph') !== 'hidden'
+    } catch {
+      return true
+    }
+  })
+  function setShowGraph(on: boolean) {
+    setShowGraphState(on)
+    try {
+      localStorage.setItem('graph', on ? 'shown' : 'hidden')
+    } catch {
+      // not remembered: fine
+    }
+  }
 
   // The position on the board: inside your variation, or the game's position at `ply`.
   const mainFen = game ? (ply === 0 ? game.startFen : game.moves[ply - 1].fenAfter) : null
@@ -159,6 +178,18 @@ export default function GamePage() {
       cancelled = true
     }
   }, [exploringFen])
+
+  // 6b. Explain the move on the board (game moves only, not your own lines). Stale answers are dropped.
+  const explainPly = explainOn && !variation && game && ply > 0 ? ply : null
+  const explainEval = explainPly !== null && analysis?.status === 'DONE' ? analysis.moves.find((m) => m.ply === explainPly) : undefined
+  useEffect(() => {
+    if (explainPly === null || !game) return
+    let current = true
+    explainMove(game, explainPly, explainEval)
+      .then((data) => { if (current) setExplanation({ ply: explainPly, data }) })
+      .catch((e: Error) => { if (current) setExplanation({ ply: explainPly, data: null, error: e.message }) })
+    return () => { current = false }
+  }, [game, explainPly, explainEval])
 
   // 6. Keyboard: ← → step (inside the variation if one is open), Home/End jump, Esc leaves the variation.
   useEffect(() => {
@@ -261,9 +292,14 @@ export default function GamePage() {
     : exploring ? variationEval?.bestMoveUci : nextBest?.bestMoveUci
   // Shown only with "Arrows" switched on, except a Retry answer you asked to see.
   const arrowWanted = showArrows || retrying?.verdict?.kind === 'revealed'
-  const arrows = bestUci && arrowWanted
-    ? [{ startSquare: bestUci.slice(0, 2), endSquare: bestUci.slice(2, 4), color: 'rgba(129, 182, 76, 0.85)' }]
-    : []
+  const arrow = (uci: string, color: string) => ({ startSquare: uci.slice(0, 2), endSquare: uci.slice(2, 4), color })
+  const GREEN = 'rgba(129, 182, 76, 0.85)'
+  // With 💡 Explain on: red = the opponent's best reply (the threat), green = what you should have played.
+  const explained = explanation?.ply === ply && !variation && explainOn ? explanation.data : null
+  const arrows = explained
+    ? [...(explained.better ? [arrow(explained.better.uci, GREEN)] : []),
+       ...(explained.threat ? [arrow(explained.threat.uci, 'rgba(230, 80, 60, 0.85)')] : [])]
+    : bestUci && arrowWanted ? [arrow(bestUci, GREEN)] : []
 
   // Eval bar: live eval inside your variation, otherwise the stored analysis.
   const barEval = exploring ? (variationEval ? asMoveEval(variationEval, variationPly) : undefined) : currentEval
@@ -387,8 +423,6 @@ export default function GamePage() {
         </div>
         {strip(bottom)}
         {!variation && <p className="hint muted small">Tip: drag a piece, or tap it and then tap a square, to try your own move.</p>}
-
-        {hasEvals && <EvalGraph evals={evals} startFen={startFen} currentPly={ply} onSelect={go} />}
       </div>
 
       {/* ----- right: one panel with tabs, like a game screen; the move buttons stay at its bottom ----- */}
@@ -417,7 +451,9 @@ export default function GamePage() {
                                    onSelect={(index) => setVariation({ ...variation, index })}
                                    onExit={() => setVariation(null)} />
                   : <MoveInsight ply={ply} game={game} evaluation={currentEval} nextBest={nextBest} onRetry={() => startRetry(ply)}
-                                 onShowBest={() => void showBest(ply)} onNext={() => step(1)} />}
+                                 onShowBest={() => void showBest(ply)} onNext={() => step(1)}
+                                 explainOn={explainOn} onExplain={() => setExplainOn(!explainOn)}
+                                 explanation={explanation?.ply === ply ? explanation : null} />}
                 {total > 0 && (
                   <MoveList moves={moves} evals={evalByPly} currentPly={ply} onSelect={go}
                             title={game.opening ?? summary.openingEco} startsWithBlack={startFen.split(' ')[1] === 'b'} />
@@ -451,6 +487,15 @@ export default function GamePage() {
             {tab === 'info' && <AddToCollection gameId={summary.id} />}
           </div>
 
+          {/* The graph sits under the moves, above the buttons, like Chess.com; it can be hidden. */}
+          {tab === 'moves' && hasEvals && (showGraph ? (
+            <div className="graph-box">
+              <EvalGraph evals={evals} startFen={startFen} currentPly={ply} onSelect={go} />
+              <button className="link-btn small graph-toggle" onClick={() => setShowGraph(false)}>Hide graph</button>
+            </div>
+          ) : (
+            <button className="link-btn small graph-toggle" onClick={() => setShowGraph(true)}>📈 Show graph</button>
+          ))}
           <span className="ply-counter muted small">
             {variation ? `Your line: move ${variation.index} of ${variation.moves.length}` : `Move ${ply} of ${total}`}
           </span>
@@ -464,8 +509,11 @@ export default function GamePage() {
 }
 
 /** The box that explains the current move: its verdict and what was better. */
-function MoveInsight({ ply, game, evaluation, nextBest, onRetry, onShowBest, onNext }: {
+function MoveInsight({ ply, game, evaluation, nextBest, onRetry, onShowBest, onNext, explainOn, onExplain, explanation }: {
   ply: number
+  explainOn: boolean
+  onExplain: () => void
+  explanation: { data: Explanation | null; error?: string } | null
   game: GameDetail
   evaluation: MoveEval | undefined
   nextBest: MoveEval | undefined
@@ -510,16 +558,34 @@ function MoveInsight({ ply, game, evaluation, nextBest, onRetry, onShowBest, onN
             </span>
           )}
           {!evaluation && <span className="muted">Analyse the game to see how good each move was.</span>}
+          {explainOn && (
+            explanation === null ? <span className="muted">💡 Looking ahead…</span>
+              : explanation.error ? <span className="muted">💡 {explanation.error}</span>
+              : explanation.data && (
+                <div className="explain">
+                  {explanation.data.threat && (
+                    <div><span className="explain-dot threat" aria-hidden="true" />{explanation.data.threat.text}
+                      <div className="explain-line">{explanation.data.threat.line}</div></div>
+                  )}
+                  {explanation.data.better && (
+                    <div><span className="explain-dot better" aria-hidden="true" />{explanation.data.better.text}
+                      <div className="explain-line">{explanation.data.better.line}</div></div>
+                  )}
+                </div>
+              )
+          )}
         </div>
       </div>
       <div className="coach-actions">
+        <button className={`btn ${explainOn ? 'active' : ''}`} onClick={onExplain} aria-pressed={explainOn}
+                title="What happens after this move, and why it's good or bad">💡 Explain</button>
         {better && <button className="btn" onClick={onShowBest}>★ Best move</button>}
         {evaluation?.bestMoveUci && kind && ['MISS', 'MISTAKE', 'BLUNDER'].includes(kind) && (
           <button className="btn" onClick={onRetry}>↻ Retry</button>
         )}
         {ply < game.moves.length && <button className="btn primary" onClick={onNext}>Next →</button>}
       </div>
-      {nextBest?.bestMoveSan && (
+      {nextBest?.bestMoveSan && !explainOn && (
         <span className="muted small">Engine's move here: <strong className="best-text">{nextBest.bestMoveSan}</strong>{showArrows && ' (green arrow)'}</span>
       )}
     </>
