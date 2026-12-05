@@ -2,7 +2,7 @@
 // or from an endgame drill. Picking one calls onPick; the Play page starts the game.
 
 import { useEffect, useState } from 'react'
-import { api, type PuzzleView } from '../../api'
+import { api, type Color, type PuzzleView } from '../../api'
 import { CLASSIFICATION } from '../../chess'
 import { DRILLS, sideToMoveOf, type PracticePick } from '../../practice'
 import { savedChessUsername } from '../../prefs'
@@ -10,19 +10,27 @@ import ClassIcon from '../ClassIcon'
 
 export type PracticeMode = 'position' | 'mistakes' | 'endgames'
 
-export default function PracticePicker({ mode, initialFen, onPick }: {
+export default function PracticePicker({ mode, initialFen, initialSide, onPick }: {
   mode: PracticeMode
   initialFen: string
+  initialSide?: Color   // e.g. your side in the game you came from (the review's 🤖 button)
   onPick: (pick: PracticePick) => void
 }) {
-  if (mode === 'position') return <FromPosition initialFen={initialFen} onPick={onPick} />
+  if (mode === 'position') return <FromPosition initialFen={initialFen} initialSide={initialSide} onPick={onPick} />
   if (mode === 'mistakes') return <Mistakes onPick={onPick} />
   return <Drills onPick={onPick} />
 }
 
 /** Paste a FEN (or arrive with ?fen=… from the analysis board / review page). */
-function FromPosition({ initialFen, onPick }: { initialFen: string; onPick: (pick: PracticePick) => void }) {
+function FromPosition({ initialFen, initialSide, onPick }: {
+  initialFen: string
+  initialSide?: Color
+  onPick: (pick: PracticePick) => void
+}) {
   const [fen, setFen] = useState(initialFen)
+  // Which side you take. Continuing a game where your opponent resigned, it's YOUR side, not the one to
+  // move: then the bot (playing the side that resigned) moves first.
+  const [side, setSide] = useState<Color | 'TO_MOVE'>(initialSide ?? 'TO_MOVE')
   const [error, setError] = useState<string | null>(null)
   const [checking, setChecking] = useState(false)
 
@@ -31,8 +39,9 @@ function FromPosition({ initialFen, onPick }: { initialFen: string; onPick: (pic
     setError(null)
     try {
       const text = fen.trim()
-      await api.legalMoves(text)   // the server checks the position (bad FEN → a readable error)
-      onPick({ fen: text, label: 'Practice from a position' })
+      const moves = await api.legalMoves(text)   // the server checks the position (bad FEN → a readable error)
+      if (moves.length === 0) throw new Error('The game is already over in this position (checkmate or stalemate).')
+      onPick({ fen: text, label: 'Practice from a position', you: side === 'TO_MOVE' ? sideToMoveOf(text) : side })
     } catch (e) {
       setError((e as Error).message)
     } finally {
@@ -44,13 +53,21 @@ function FromPosition({ initialFen, onPick }: { initialFen: string; onPick: (pic
     <div className="practice-pane">
       <span className="muted small">
         Paste a FEN, or use <strong>🤖 Play vs bot from here</strong> on the analysis board or in a game review.
-        You play the side to move.
+        Pick the side you want; if it isn't that side's turn, the bot moves first.
       </span>
       <textarea className="fen-input" rows={2} value={fen} onChange={(e) => setFen(e.target.value)}
                 placeholder="e.g. r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3" spellCheck={false} />
+      <div className="setup-row">
+        <span className="muted small">You play</span>
+        <div className="segmented">
+          {([['TO_MOVE', 'Side to move'], ['WHITE', 'White'], ['BLACK', 'Black']] as const).map(([c, label]) => (
+            <button key={c} className={`seg ${side === c ? 'active' : ''}`} onClick={() => setSide(c)}>{label}</button>
+          ))}
+        </div>
+      </div>
       {error && <span className="error small">{error}</span>}
       <button className="btn primary" onClick={() => void play()} disabled={!fen.trim() || checking}>
-        Play this position{fen.trim() ? ` as ${sideToMoveOf(fen.trim()) === 'WHITE' ? 'White' : 'Black'}` : ''}
+        Play this position{fen.trim() ? ` as ${(side === 'TO_MOVE' ? sideToMoveOf(fen.trim()) : side) === 'WHITE' ? 'White' : 'Black'}` : ''}
       </button>
     </div>
   )

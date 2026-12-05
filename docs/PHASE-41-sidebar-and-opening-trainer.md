@@ -41,3 +41,16 @@ defences). The bot then **plays that opening and its variations**:
 
 Checked: as Black in the Sicilian, the bot opened 1. e4, answered 1... c5 with 2. Nf3, the hint showed
 d6, Nc6, e6, and after 2... a6 the panel named the O'Kelly Variation.
+
+## Fixes after this phase
+
+- **"Failed: 404"**: the app on port 8080 had been started before Phases 30–41, so it was still running
+  the old server code (database at migration V10) while serving the new pages, which call endpoints that
+  didn't exist yet (`/api/bot-games`, `/api/openings/family`, …). Restarting the server fixes it, and runs
+  migrations V11 and V12.
+- **Playing on from a finished Chess.com game** (e.g. the opponent resigned): the review's 🤖 button now
+  passes your side (`/play?fen=…&side=BLACK`), and *From position* lets you choose the side you play
+  (Side to move / White / Black). If it's not your turn, the bot (the side that resigned) moves first.
+  A position with no legal moves (mate or stalemate) gets a clear message instead of an error.
+- **⚙ Settings → General → ↺ Reset**: back to the default look (Nordic colours, board and pieces, sidebar,
+  board fits the screen, hint arrows off).

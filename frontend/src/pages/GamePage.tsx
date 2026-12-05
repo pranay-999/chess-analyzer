@@ -544,7 +544,7 @@ export default function GamePage() {
                       onPlay={total > 0 ? () => { setVariation(null); if (!autoplay && ply >= total) setPly(0); setAutoplay(!autoplay) } : undefined} playing={autoplay}
                       extra={<>
                         <button className="nav-btn" onClick={() => setFlipped((f) => !f)} title="Flip board" aria-label="Flip board">⇅</button>
-                        <button className="nav-btn" onClick={() => navigate(`/play?fen=${encodeURIComponent(fen)}`)}
+                        <button className="nav-btn" onClick={() => navigate(`/play?fen=${encodeURIComponent(fen)}&side=${summary.playerColor}`)}
                                 title="Play vs bot from this position" aria-label="Play vs bot from this position">🤖</button>
                       </>} />
         </div>

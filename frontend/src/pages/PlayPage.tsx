@@ -435,7 +435,8 @@ export default function PlayPage() {
 
             {mode === 'opening' && <OpeningPicker onStart={(name, you) => void startOpening(name, you)} />}
             {mode !== 'game' && mode !== 'opening' && (
-              <PracticePicker mode={mode} initialFen={linkedFen} onPick={(pick) => start(pick)} />
+              <PracticePicker mode={mode} initialFen={linkedFen} onPick={(pick) => start(pick)}
+                              initialSide={params.get('side') === 'BLACK' ? 'BLACK' : params.get('side') === 'WHITE' ? 'WHITE' : undefined} />
             )}
             {mode === 'game' && (<>
             <label className="switch assisted-switch" title="Take back moves, ask for a hint, see the evaluation bar. No clock.">

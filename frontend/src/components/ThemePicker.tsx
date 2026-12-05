@@ -5,7 +5,7 @@ import { setSoundOn, useSoundOn } from '../sounds'
 import { TEXTURES, type TextureName } from '../boardTextures'
 import { useTheme } from '../theme'
 import {
-  BOARD_SIZE_MAX, BOARD_SIZE_MIN, BOARDS, LAYOUT_PRESETS, LOOK_OPTIONS, PIECE_SETS, THEME_SETS, THEMES, type BoardName, type Look,
+  BOARD_SIZE_MAX, BOARD_SIZE_MIN, BOARDS, DEFAULT_LOOK, LAYOUT_PRESETS, LOOK_OPTIONS, PIECE_SETS, THEME_SETS, THEMES, type BoardName, type Look,
 } from '../themeData'
 
 /**
@@ -72,6 +72,13 @@ export default function ThemePicker() {
             <span>{soundOn ? '🔊' : '🔇'} Move sounds</span>
             <input type="checkbox" checked={soundOn} onChange={(e) => setSoundOn(e.target.checked)} />
           </label>
+          <span className="muted small">Reset</span>
+          <div className="settings-row">
+            <span className="muted small">Back to the default look: Nordic Light colours, board and pieces, sidebar layout, board fits the screen.</span>
+            <button className="btn small-btn" onClick={() => {
+              setTheme('nordic'); setBoard('theme'); setPieceSet('nordic'); setBoardSize(null); setShowArrows(false); setLook(DEFAULT_LOOK)
+            }}>↺ Reset</button>
+          </div>
           <span className="muted small">Quick looks</span>
           <div className="row-buttons">
             <button className="btn small-btn" onClick={() => setTab('colours')}>🎨 Colours</button>
