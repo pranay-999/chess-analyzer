@@ -1,14 +1,11 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { Chessboard } from 'react-chessboard'
 import { useNavigate, useSearchParams } from 'react-router'
-import { api, type BotLevel, type Color, type GameStatus, type LegalMove, type PositionEval } from '../api'
-import { formatEval, whiteWinPercent } from '../chess'
-import EvalBar from '../components/EvalBar'
+import { api, type BotLevel, type Color, type GameStatus, type LegalMove } from '../api'
 import OpeningPicker from '../components/play/OpeningPicker'
 import PracticePicker, { type PracticeMode } from '../components/play/PracticePicker'
 import { bareSan, bookMoves, leftBookAt, pickBookMove, reachedName, type Trainer } from '../openingTrainer'
 import { numberedFromFen, sideToMoveOf, type PracticePick } from '../practice'
-import { asMoveEval } from '../variation'
 import { newClock, pressClock, remaining, TIME_CONTROLS, type Clock, type TimeControl } from '../clock'
 import BoardFrame from '../components/BoardFrame'
 import MoveList from '../components/MoveList'
@@ -40,7 +37,7 @@ interface BotGame {
   you: Color
   bot: BotLevel
   startFen: string // START_FEN, or a practice position
-  assisted: boolean // 🎓 takebacks, hints and the eval bar (no clock)
+  assisted: boolean // 🎓 takebacks and hints (no clock). No evaluation bar while playing: it would give the game away.
   practice: PracticePick | null // a practice position (not stored automatically)
   trainer: Trainer | null // "Learn an opening": the opening's lines, which the bot plays from
   moves: LegalMove[]
@@ -95,7 +92,6 @@ export default function PlayPage() {
   const [lastPick, setLastPick] = useState<{ pick: PracticePick | null; trainer: Trainer | null }>({ pick: null, trainer: null })
   // 💡: the engine's best move, or (learning an opening) the book moves; each drawn as an arrow
   const [hint, setHint] = useState<{ fen: string; moves: { uci: string; san: string }[] } | null>(null)
-  const [liveEval, setLiveEval] = useState<{ fen: string; eval: PositionEval } | null>(null)
   const { boardColors, lastMoveColor } = useTheme()
 
   const startFen = game?.startFen ?? START_FEN
@@ -234,19 +230,6 @@ export default function PlayPage() {
     return () => clearInterval(timer)
   }, [playing, game?.clock, gameId])
 
-  // Assisted games: Stockfish's evaluation of the live position, for the eval bar.
-  const evalWanted = game?.assisted ? fen : null
-  useEffect(() => {
-    if (!evalWanted) return
-    let cancelled = false
-    api.evaluatePosition(evalWanted, 'stockfish', 12)
-      .then((e) => !cancelled && setLiveEval({ fen: evalWanted, eval: e }))
-      .catch(() => {})
-    return () => {
-      cancelled = true
-    }
-  }, [evalWanted])
-
   /** Learn an opening: load its lines, then a game from the start where the bot plays them. */
   async function startOpening(name: string, you: Color) {
     try {
@@ -355,7 +338,6 @@ export default function PlayPage() {
     const more = bookMoves(game.trainer, sans).length
     return { ok: true, text: `${reached ? `📖 ${reached}` : `📖 ${game.trainer.name}`}${more ? ' · in book' : ' · the lines end here: play on!'}` }
   })() : null
-  const barEval = game?.assisted && liveEval?.fen === fen ? asMoveEval(liveEval.eval, 1) : null
 
   return (
     <div className="game-layout">
@@ -363,9 +345,6 @@ export default function PlayPage() {
         <PlayerRow name={game ? `${game.bot.name} (bot)` : 'Bot'} rating={game ? `~${game.bot.approxElo}` : undefined}
                    color={other(you)} game={game} fen={shownFen} sideToMove={sideToMove} now={now} thinking={botTurn} />
         <div className="board-wrap">
-        {barEval && (
-          <EvalBar whitePercent={whiteWinPercent(barEval, 1, START_FEN)} label={formatEval(barEval, 1, START_FEN)} flipped={you !== 'WHITE'} />
-        )}
         <BoardFrame flipped={you !== 'WHITE'}>
           <div className="board">
             <Chessboard options={{
@@ -439,9 +418,9 @@ export default function PlayPage() {
                               initialSide={params.get('side') === 'BLACK' ? 'BLACK' : params.get('side') === 'WHITE' ? 'WHITE' : undefined} />
             )}
             {mode === 'game' && (<>
-            <label className="switch assisted-switch" title="Take back moves, ask for a hint, see the evaluation bar. No clock.">
+            <label className="switch assisted-switch" title="Take back moves and ask for a hint. No clock.">
               <input type="checkbox" checked={assisted} onChange={(e) => setAssisted(e.target.checked)} />
-              <span>🎓 Assisted (takebacks, hints, eval bar, no clock)</span>
+              <span>🎓 Assisted (takebacks and hints, no clock)</span>
             </label>
             <div className="setup-row">
               <span className="muted small">Play as</span>

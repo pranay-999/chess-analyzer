@@ -30,6 +30,10 @@ function save(key: string, value: unknown) {
 
 const pct = (n: number, total: number) => (total ? Math.round((n / total) * 100) : 0)
 
+/** Whether the server can ask Lichess (null = not asked yet); shared by every panel on the page. */
+let lichessKnown: boolean | null = null
+let lichessCheck: Promise<boolean> | null = null
+
 export default function MoveStatsPanel({ fen, legal, onPlay }: {
   fen: string
   legal: LegalMove[] | null
@@ -42,17 +46,33 @@ export default function MoveStatsPanel({ fen, legal, onPlay }: {
   const [error, setError] = useState<{ key: string; message: string } | null>(null)
   const [evals, setEvals] = useState<{ key: string; lines: EngineLine[] } | null>(null)
 
-  const key = [fen, source, bands.join(','), speeds.join(',')].join('|')
+  // Without a Lichess token on the server, the Lichess databases can't answer: then show the app's own
+  // games (with a note) instead of sending a request that fails. Asked once per page load.
+  const [lichessOk, setLichessOk] = useState<boolean | null>(lichessKnown)
+  useEffect(() => {
+    if (lichessOk !== null) return
+    lichessCheck ??= api.statsSources().then((s) => (lichessKnown = s.lichess)).catch(() => (lichessKnown = true))
+    let cancelled = false
+    void lichessCheck.then((ok) => !cancelled && setLichessOk(ok))
+    return () => {
+      cancelled = true
+    }
+  }, [lichessOk])
+  const needsLichess = source === 'lichess' || source === 'masters'
+  const shown: MoveStatsSource = needsLichess && lichessOk === false ? 'games' : source
+  const ready = !needsLichess || lichessOk !== null
+  const key = [fen, shown, bands.join(','), speeds.join(',')].join('|')
 
   useEffect(() => {
+    if (!ready) return
     let cancelled = false
-    api.moveStats(fen, source, source === 'masters' ? [] : bands, source === 'lichess' ? speeds : [])
+    api.moveStats(fen, shown, shown === 'masters' ? [] : bands, shown === 'lichess' ? speeds : [])
       .then((data) => !cancelled && setStats({ key, data }))
       .catch((e: Error) => !cancelled && setError({ key, message: e.message }))
     return () => {
       cancelled = true
     }
-  }, [key, fen, source, bands, speeds])
+  }, [key, fen, shown, ready, bands, speeds])
 
   // Stockfish's opinion of each listed move: ONE search restricted to those moves ("searchmoves").
   // (The moves travel as one string so the effect re-runs only when the LIST changes, not on every draw.)
@@ -103,7 +123,7 @@ export default function MoveStatsPanel({ fen, legal, onPlay }: {
           ))}
         </div>
       </div>
-      {source !== 'masters' && (
+      {shown !== 'masters' && (
         <div className="chips" role="group" aria-label="Average rating of the players">
           <span className="muted small">Rating</span>
           {BANDS.map((b) => (
@@ -114,7 +134,7 @@ export default function MoveStatsPanel({ fen, legal, onPlay }: {
           {bands.length === 0 && <span className="muted small">all</span>}
         </div>
       )}
-      {source === 'lichess' && (
+      {shown === 'lichess' && (
         <div className="chips" role="group" aria-label="Game speed">
           <span className="muted small">Speed</span>
           {SPEEDS.map((s) => (
@@ -123,6 +143,12 @@ export default function MoveStatsPanel({ fen, legal, onPlay }: {
         </div>
       )}
 
+      {shown !== source && (
+        <p className="muted small stats-note">
+          Showing <strong>App games</strong>: the {source === 'masters' ? 'Masters' : 'Lichess'} database needs a free Lichess token
+          on the server (create one at lichess.org/account/oauth/token and start the app with <code>LICHESS_TOKEN=lip_…</code>).
+        </p>
+      )}
       {failed ? (
         <div className="stats-message">
           <p className="small">{failed}</p>
@@ -137,7 +163,7 @@ export default function MoveStatsPanel({ fen, legal, onPlay }: {
       ) : !data ? (
         <p className="muted small">Loading games…</p>
       ) : data.moves.length === 0 ? (
-        <p className="muted small">No games reached this position{source !== 'masters' && bands.length ? ' in these rating bands' : ''}.</p>
+        <p className="muted small">No games reached this position{shown !== 'masters' && bands.length ? ' in these rating bands' : ''}.</p>
       ) : (
         <div className="stats-table-wrap">
           <table className="stats-table">

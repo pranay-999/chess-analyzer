@@ -82,6 +82,15 @@ public class OpeningController {
         return moveStats.stats(fen, db, MoveStatsService.parseBands(ratings), speedList);
     }
 
+    /**
+     * GET /api/openings/stats/sources — which databases work on this server, e.g. {"lichess": false}
+     * without a Lichess token. The page then shows the app's own games instead of failing first.
+     */
+    @GetMapping("/api/openings/stats/sources")
+    public java.util.Map<String, Boolean> statsSources() {
+        return java.util.Map.of("lichess", moveStats.lichessAvailable(), "games", true);
+    }
+
     /** GET /api/openings/report?player=edward_nova — your openings and where you leave theory. */
     @GetMapping("/api/openings/report")
     public Report report(@RequestParam String player) {

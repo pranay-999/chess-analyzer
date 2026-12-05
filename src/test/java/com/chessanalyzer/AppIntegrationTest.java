@@ -127,6 +127,10 @@ class AppIntegrationTest {
                         .queryParam("fen", game.startFen()).build())
                 .retrieve().body(String.class));
         assertEquals(HttpStatus.SERVICE_UNAVAILABLE, noToken.getStatusCode());
+        // …and the page can find that out first, to show the app's own games instead.
+        Map<?, ?> sources = http.get().uri("/api/openings/stats/sources").retrieve().body(Map.class);
+        assertEquals(false, sources.get("lichess"));
+        assertEquals(true, sources.get("games"));
 
         // 4. Analyse it with our own engine (fast, and no Stockfish needed on the test machine).
         ResponseEntity<AnalysisView> started = http.post()

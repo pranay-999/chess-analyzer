@@ -62,6 +62,11 @@ public class MoveStatsService {
      * @param ratings band starts, e.g. [1600, 1800]; empty = all ratings
      * @param speeds  e.g. [blitz, rapid]; empty = all (Lichess only)
      */
+    /** Can the Lichess databases (lichess, masters) be asked? Only with a token (see LichessExplorerClient). */
+    public boolean lichessAvailable() {
+        return lichess.isConfigured();
+    }
+
     public MoveStats stats(String fen, Source source, List<Integer> ratings, List<String> speeds) {
         String normal = Board.fromFen(fen).toFen();   // validates the FEN (bad FEN -> 400)
         List<Integer> bands = ratings.stream().distinct().sorted().toList();

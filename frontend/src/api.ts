@@ -474,6 +474,8 @@ export const api = {
   // ---- openings: explore, practise, your repertoire ----
   searchOpenings: (q: string, limit = 30) =>
     request<OpeningLine[]>(`/api/openings?q=${encodeURIComponent(q)}&limit=${limit}`),
+  /** Which move-statistics databases work here: Lichess needs a token on the server. */
+  statsSources: () => request<{ lichess: boolean; games: boolean }>('/api/openings/stats/sources'),
   /** An opening and all its variations, e.g. "Sicilian Defense" (Play → Learn an opening). */
   openingFamily: (name: string) => request<OpeningLine[]>(`/api/openings/family?name=${encodeURIComponent(name)}`),
   replayOpening: (san: string[]) =>
