@@ -245,9 +245,16 @@ await step('Play: a game vs the weakest bot, look back, resign, saved, analyse',
   await click('.nav-btn[aria-label="Previous move"]')
   expect(await count('.back-to-game'), 'no "back to the game" while looking back')
   await click('.back-to-game')
-  await click('.btn', 'Resign')
+  await click('.panel-links button', 'Resign')
   await waitFor(`document.body.innerText.includes('Saved to your bot games')`, 8000, 'the game to be saved')
-  await click('.btn', 'Analyse this game')
+  const over = await text('.game-over')
+  expect(/Game Review/.test(over) && /New game/.test(over) && /Rematch/.test(over), `game-over box: ${over}`)
+  await fits(true)
+  await click('.over-row .btn', 'New game')
+  expect(await count('.bot-grid'), 'New game did not open the setup')
+  await click('.back-link')
+  expect(await count('.game-over'), 'Back to the game did not return')
+  await click('.review-btn')
   await waitFor(`location.pathname.startsWith('/games/')`, 6000, 'the review to open')
 })
 
@@ -257,13 +264,13 @@ await step('Play: assisted game: hint and take back, no evaluation bar', async (
   await click('.btn', 'Start game')
   await waitFor(`!!document.getElementById('play-board-square-e2')`, 5000, 'the board')
   expect(!(await count('.eval-bar')), 'evaluation bar shown in an assisted game')
-  await click('.panel-actions .btn', 'Hint')
-  await waitFor(`/Hint: /.test(document.querySelector('.panel-actions')?.innerText ?? '')`, 15000, 'the hint')
+  await click('.panel-links button', 'Hint')
+  await waitFor(`/Hint: /.test(document.querySelector('.panel-links')?.innerText ?? '')`, 15000, 'the hint')
   await move('play-board', 'e2', 'e4')
   await waitFor(`document.querySelectorAll('.move-list .move').length >= 2`, 15000, 'the bot reply')
-  await click('.panel-actions .btn', 'Take back')
+  await click('.panel-links button', 'Take back')
   await waitFor(`document.querySelectorAll('.move-list .move').length === 0`, 4000, 'the take back')
-  await click('.btn', 'Resign')
+  await click('.panel-links button', 'Resign')
 })
 
 await step('Play: learn an opening (Italian Game as White) stays in book', async () => {
@@ -278,7 +285,7 @@ await step('Play: learn an opening (Italian Game as White) stays in book', async
   }
   const status = await text('.trainer-status')
   expect(/Italian|Giuoco|Two Knights|Hungarian|Paris|in book|lines end/.test(status) && !/left the book/.test(status), `trainer status: ${status}`)
-  await click('.btn', 'Resign')
+  await click('.panel-links button', 'Resign')
 })
 
 await step('Play: from a position, playing the side NOT to move (bot moves first)', async () => {
@@ -286,7 +293,7 @@ await step('Play: from a position, playing the side NOT to move (bot moves first
   await go(`/play?fen=${encodeURIComponent(fen)}&side=BLACK`)
   await click('.practice-pane .btn', 'Play this position')
   await waitFor(`document.querySelectorAll('.move-list .move').length >= 1`, 15000, 'the bot to move first')
-  await click('.btn', 'Resign')
+  await click('.panel-links button', 'Resign')
 })
 
 await step('Play: my mistakes and an endgame drill', async () => {
@@ -298,7 +305,7 @@ await step('Play: my mistakes and an endgame drill', async () => {
   expect(!(await count('.eval-bar')), 'evaluation bar shown in a drill')
   await move('play-board', 'h1', 'h5')
   await waitFor(`document.querySelectorAll('.move-list .move').length >= 2`, 15000, 'the bot reply')
-  await click('.btn', 'Resign')
+  await click('.panel-links button', 'Resign')
 })
 
 await step('Puzzles: a puzzle loads, show solution', async () => {

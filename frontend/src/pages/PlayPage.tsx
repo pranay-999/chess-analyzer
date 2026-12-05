@@ -75,6 +75,8 @@ export default function PlayPage() {
   const [now, setNow] = useState(() => Date.now())
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  // The new-game setup replaces the game panel only when asked for (New game), like Chess.com.
+  const [setupOpen, setSetupOpen] = useState(false)
   // Every finished game is stored by itself: the stored game's id (for "Analyse"), per game.
   const [stored, setStored] = useState<{ gameId: number; id: number } | null>(null)
   // Looking back at an earlier move (‹ ⏮ or a click in the move list): which ply. null = the live position.
@@ -256,6 +258,7 @@ export default function PlayPage() {
     setViewPly(null)
     setHint(null)
     setLastPick({ pick, trainer })
+    setSetupOpen(false)
     setGame({ id: t, you, bot, startFen: pick?.fen ?? START_FEN, assisted: assisted || pick !== null, practice: pick, trainer,
       moves: [], clocks: [], baseSeconds: timed && timeControl.minutes !== null ? timeControl.minutes * 60 : null,
       clock: timed ? newClock(timeControl, t) : null, end: null })
@@ -340,7 +343,7 @@ export default function PlayPage() {
   })() : null
 
   return (
-    <div className="game-layout">
+    <div className={`game-layout ${game && !setupOpen ? 'review-layout' : ''}`}>
       <div className="board-column">
         <PlayerRow name={game ? `${game.bot.name} (bot)` : 'Bot'} rating={game ? `~${game.bot.approxElo}` : undefined}
                    color={other(you)} game={game} fen={shownFen} sideToMove={sideToMove} now={now} thinking={botTurn} />
@@ -374,28 +377,9 @@ export default function PlayPage() {
       <aside className="side-column">
         {error && <p className="error">{error}</p>}
 
-        {!playing && (
+        {(!game || setupOpen) && (
           <div className="card compact">
-            {game?.end && <ResultBanner end={game.end} you={game.you} />}
-            {goal !== null && (
-              <div className={`goal-banner ${goal ? 'win' : 'loss'}`}>
-                {goal ? '🎯 Goal reached! Well done.' : `Goal: ${game!.practice!.goal === 'win' ? 'win' : 'hold the draw'}. Take back or try again.`}
-              </div>
-            )}
-            {game?.end && storedId !== null && (
-              <span className="muted small">✓ Saved to your bot games (My games). Stockfish is reviewing it.</span>
-            )}
-            {game?.end && (
-              <div className="analyse-controls">
-                <button className="btn primary" onClick={() => void analyse()} disabled={saving || (!game.practice && storedId === null)}
-                        title={saving ? 'Saving the game…' : undefined}>Analyse this game</button>
-                {game.practice
-                  ? <button className="btn" onClick={() => start(lastPick.pick, lastPick.trainer)}>↻ {game.trainer ? 'Another variation' : 'Try again'}</button>
-                  : <button className="btn" onClick={() => start()}>Rematch</button>}
-                {game.practice && <button className="btn" onClick={takeback}>↶ Take back</button>}
-              </div>
-            )}
-
+            {game && <button className="link-btn small back-link" onClick={() => setSetupOpen(false)}>← Back to the game</button>}
             <strong className="setup-title">{game ? 'New game' : 'Play against a bot'}</strong>
             <div className="segmented wrap practice-tabs">
               {([['game', '♟ Game'], ['opening', '📖 Learn an opening'], ['position', '📋 From position'], ['mistakes', '❌ My mistakes'], ['endgames', '🏁 Endgames']] as const).map(([key, label]) => (
@@ -447,12 +431,14 @@ export default function PlayPage() {
           </div>
         )}
 
-        {/* The game panel: who you're playing, the moves, and Resign at the bottom. */}
-        {game && (
-          <div className="game-panel">
-            <div className="panel-tabs"><span className="panel-tab active">
-              {game.practice ? `${game.practice.label} · vs ${game.bot.name}` : `vs ${game.bot.name}`}{game.assisted && !game.practice ? ' · 🎓 assisted' : ''}
-            </span></div>
+        {/* The game panel, like Chess.com's: one screen tall, the moves fill it, the big move buttons and
+            small text buttons (hint, take back, resign) at the bottom. When the game ends, a box with
+            Game Review, and New game + Rematch side by side. */}
+        {game && !setupOpen && (
+          <div className="game-panel play-panel">
+            <div className="panel-header">
+              {game.practice ? `${game.practice.label} · vs ${game.bot.name}` : `vs ${game.bot.name}`}{game.assisted && !game.practice ? ' · 🎓' : ''}
+            </div>
             <div className="panel-body">
               {game.practice?.note && <span className="practice-note small">{game.practice.note}</span>}
               {trainerStatus && <span className={`trainer-status small ${trainerStatus.ok ? 'ok' : 'off'}`}>{trainerStatus.text}</span>}
@@ -469,23 +455,42 @@ export default function PlayPage() {
                 </button>
               )}
             </div>
-            {game.moves.length > 0 && (
-              <NavButtons onFirst={() => goTo(0)} onPrev={() => goTo(shownPly - 1)} onNext={() => goTo(shownPly + 1)}
-                          onLast={() => setViewPly(null)} />
-            )}
-            {playing && (
-              <div className="panel-actions">
-                {game.assisted && (
-                  <>
-                    <button className="btn" onClick={() => void showHint()} disabled={!yourTurn || viewing}
-                            title={game.trainer ? 'The book moves here' : "Stockfish's best move for you here"}>
-                      💡 Hint{hint && hint.fen === fen ? `: ${hint.moves.map((m) => m.san).join(', ')}` : ''}</button>
-                    <button className="btn" onClick={takeback} disabled={total === 0}>↶ Take back</button>
-                  </>
+
+            {game.end && (
+              <div className="game-over">
+                <ResultBanner end={game.end} you={game.you} />
+                {goal !== null && (
+                  <div className={`goal-banner ${goal ? 'win' : 'loss'}`}>
+                    {goal ? '🎯 Goal reached! Well done.' : `Goal: ${game.practice!.goal === 'win' ? 'win' : 'hold the draw'}. Take back or try again.`}
+                  </div>
                 )}
-                <button className="btn" onClick={resign}>⚑ Resign</button>
+                {storedId !== null && <span className="muted small">✓ Saved to your bot games. Stockfish is reviewing it.</span>}
+                <button className="btn primary review-btn" onClick={() => void analyse()} disabled={saving || (!game.practice && storedId === null)}
+                        title={saving ? 'Saving the game…' : undefined}>⭐ Game Review</button>
+                <div className="over-row">
+                  <button className="btn" onClick={() => setSetupOpen(true)}>＋ New game</button>
+                  {game.practice
+                    ? <button className="btn" onClick={() => start(lastPick.pick, lastPick.trainer)}>↻ {game.trainer ? 'Another variation' : 'Try again'}</button>
+                    : <button className="btn" onClick={() => start()}>↻ Rematch</button>}
+                </div>
               </div>
             )}
+
+            <NavButtons onFirst={() => goTo(0)} onPrev={() => goTo(shownPly - 1)} onNext={() => goTo(shownPly + 1)}
+                        onLast={() => setViewPly(null)} />
+            <div className="panel-links">
+              {game.assisted && (playing || game.practice) && (
+                <>
+                  {playing && (
+                    <button onClick={() => void showHint()} disabled={!yourTurn || viewing}
+                            title={game.trainer ? 'The book moves here' : "Stockfish's best move for you here"}>
+                      💡 Hint{hint && hint.fen === fen ? `: ${hint.moves.map((m) => m.san).join(', ')}` : ''}</button>
+                  )}
+                  <button onClick={takeback} disabled={total === 0}>↶ Take back</button>
+                </>
+              )}
+              {playing && <button onClick={resign}>⚑ Resign</button>}
+            </div>
           </div>
         )}
       </aside>
