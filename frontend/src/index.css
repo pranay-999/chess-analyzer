@@ -1496,3 +1496,36 @@ h2 { font-size: 16px; }
 .trainer-status { border-radius: 8px; padding: 8px 10px; font-weight: 600; }
 .trainer-status.ok { background: color-mix(in srgb, var(--best) 14%, transparent); }
 .trainer-status.off { background: color-mix(in srgb, var(--mistake) 18%, transparent); }
+
+/* =====================================================================================
+   Phase 42: see-through panels. Cards and panels let the page show through (softly blurred),
+   like the sidebar, in every theme. The tint + blur sit on a ::before layer, not on the panel:
+   a backdrop-filter on the panel itself would make its fixed-position children (the move buttons
+   pinned to the bottom of a phone screen) position themselves inside the panel instead.
+   ===================================================================================== */
+:is(.card, .game-panel) {
+  position: relative; isolation: isolate;
+  background: transparent !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  border-color: color-mix(in srgb, var(--border) 60%, transparent);
+}
+:is(.card, .game-panel)::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: color-mix(in srgb, var(--panel) 52%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2);
+}
+/* things inside the panels: lighter tints instead of solid blocks */
+:is(.card, .game-panel) :is(.nav-btn, .btn:not(.primary), .settings-row, .practice-item, .preset, .swatch, .bot-card:not(.active),
+  .segmented, .continuation, .engine-line, .practice-note, .opening-results .link-btn) {
+  background-color: color-mix(in srgb, var(--panel-2) 55%, transparent);
+}
+:is(.card, .game-panel) :is(.nav-btn, .btn:not(.primary), .practice-item, .bot-card, .continuation):hover {
+  background-color: color-mix(in srgb, var(--panel-2) 85%, transparent);
+}
+:is(.card, .game-panel) .panel-header, :is(.card, .game-panel) .panel-tabs { background: transparent; }
+:is(.card, .game-panel) :is(input, textarea, select) { background-color: color-mix(in srgb, var(--panel-2) 60%, transparent); }
+/* menus that open on top of things stay mostly solid, so they're easy to read */
+:is(.picker-menu, .flyout, .more-menu) {
+  background: color-mix(in srgb, var(--panel) 88%, transparent);
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+}
