@@ -33,6 +33,13 @@ public interface PuzzleRepository extends JpaRepository<Puzzle, Long> {
             where :player is null or pl.username = :player or lower(g.white) = :player or lower(g.black) = :player""")
     long countAll(String player);
 
+    /** Your mistakes, newest games first (Play → Practice your mistakes). */
+    @Query("""
+            select p from Puzzle p join fetch p.game g left join g.player pl
+            where :player is null or pl.username = :player or lower(g.white) = :player or lower(g.black) = :player
+            order by g.playedAt desc, p.ply asc""")
+    List<Puzzle> findRecent(String player, Pageable page);
+
     /** When will the next puzzle be due (when none are due right now)? */
     @Query("""
             select min(p.dueAt) from Puzzle p join p.game g left join g.player pl

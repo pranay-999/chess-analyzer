@@ -36,8 +36,17 @@ public class BotService {
     }
 
     public BotReply reply(List<String> uciMoves, int level) {
+        return reply(null, uciMoves, level);
+    }
+
+    /**
+     * @param startFen where the game started (practice: any position, an endgame drill, one of your mistakes);
+     *                 null = the normal starting position. A bad FEN throws IllegalArgumentException (→ 400).
+     */
+    public BotReply reply(String startFen, List<String> uciMoves, int level) {
         BotLevel bot = BotLevel.of(level);
-        GameState game = GameState.replay(Board.startingPosition(), uciMoves == null ? List.of() : uciMoves);
+        Board start = startFen == null || startFen.isBlank() ? Board.startingPosition() : Board.fromFen(startFen.trim());
+        GameState game = GameState.replay(start, uciMoves == null ? List.of() : uciMoves);
         if (game.status().isOver()) {
             return new BotReply(null, game.status(), game.result(), game.winner());   // the human's move ended it
         }

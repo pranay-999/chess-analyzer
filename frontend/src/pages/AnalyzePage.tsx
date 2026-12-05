@@ -128,6 +128,7 @@ export default function AnalyzePage() {
     { label: '✏️ Set up position', onClick: () => setView('setup') },
     { label: '💾 Saved analyses', onClick: () => setView('saved') },
     { label: '🗂️ Game collections', onClick: () => setView('collections') },
+    { label: '🤖 Play vs bot from here', onClick: (b) => navigate(`/play?fen=${encodeURIComponent(b.fen)}`) },
     { label: '📋 Copy FEN', onClick: (b) => void copy(b.fen) },
     { label: '📋 Copy PGN', onClick: (b) => void copy(toPgn(b.startFen, b.path)) },
   ]

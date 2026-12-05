@@ -1125,3 +1125,22 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
 
 /* ---------- play: looking back at earlier moves during a game ---------- */
 .back-to-game { width: 100%; justify-content: center; font-weight: 700; background: var(--accent); color: var(--on-accent); }
+
+/* ---------- play: practice (Phase 37) ---------- */
+.practice-tabs { margin-bottom: 4px; }
+.practice-pane { display: flex; flex-direction: column; gap: 8px; }
+.fen-input { font: 13px/1.4 ui-monospace, monospace; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel-2); color: var(--text); resize: vertical; }
+.practice-list { display: flex; flex-direction: column; gap: 4px; max-height: 300px; overflow-y: auto; }
+.practice-item {
+  display: flex; align-items: center; gap: 10px; text-align: left; font: inherit; color: var(--text); cursor: pointer;
+  background: var(--panel-2); border: 1px solid transparent; border-radius: 8px; padding: 8px 10px;
+}
+.practice-item:hover { border-color: var(--accent); }
+.practice-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.practice-goal { font-size: 20px; }
+.practice-note { background: var(--panel-2); border-left: 3px solid var(--accent); border-radius: 6px; padding: 8px 10px; }
+.assisted-switch { margin: 4px 0; }
+.goal-banner { border-radius: 8px; padding: 8px 12px; font-weight: 700; text-align: center; }
+.goal-banner.win { background: color-mix(in srgb, var(--best) 25%, transparent); }
+.goal-banner.loss { background: color-mix(in srgb, var(--mistake) 22%, transparent); }
+.panel-actions { flex-wrap: wrap; }

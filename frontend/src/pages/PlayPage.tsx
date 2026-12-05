@@ -1,7 +1,12 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { Chessboard } from 'react-chessboard'
-import { useNavigate } from 'react-router'
-import { api, type BotLevel, type Color, type GameStatus, type LegalMove } from '../api'
+import { useNavigate, useSearchParams } from 'react-router'
+import { api, type BotLevel, type Color, type GameStatus, type LegalMove, type PositionEval } from '../api'
+import { formatEval, whiteWinPercent } from '../chess'
+import EvalBar from '../components/EvalBar'
+import PracticePicker, { type PracticeMode } from '../components/play/PracticePicker'
+import { numberedFromFen, sideToMoveOf, type PracticePick } from '../practice'
+import { asMoveEval } from '../variation'
 import { newClock, pressClock, remaining, TIME_CONTROLS, type Clock, type TimeControl } from '../clock'
 import BoardFrame from '../components/BoardFrame'
 import MoveList from '../components/MoveList'
@@ -32,6 +37,9 @@ interface BotGame {
   id: number // a new number per game, so a slow bot reply from an OLD game is ignored
   you: Color
   bot: BotLevel
+  startFen: string // START_FEN, or a practice position
+  assisted: boolean // 🎓 takebacks, hints and the eval bar (no clock)
+  practice: PracticePick | null // a practice position (not stored automatically)
   moves: LegalMove[]
   clocks: number[] // time left (ms) for the mover after each move: becomes %clk comments in the PGN
   baseSeconds: number | null // starting time per side (for the PGN's TimeControl header); null = no clock
@@ -39,13 +47,12 @@ interface BotGame {
   end: GameEnd | null
 }
 
-const sideToMoveOf = (fen: string): Color => (fen.split(' ')[1] === 'w' ? 'WHITE' : 'BLACK')
 const other = (c: Color): Color => (c === 'WHITE' ? 'BLACK' : 'WHITE')
 const lossFor = (c: Color): GameEnd['result'] => (c === 'WHITE' ? '0-1' : '1-0')
 
 /** Adds a move (yours or the bot's) and presses the mover's clock. */
 function addMove(game: BotGame, move: LegalMove, now: number): BotGame {
-  const fen = game.moves.at(-1)?.fenAfter ?? START_FEN
+  const fen = game.moves.at(-1)?.fenAfter ?? game.startFen
   const mover = sideToMoveOf(fen)
   const clock = game.clock && pressClock(game.clock, mover, now)
   const left = clock ? (mover === 'WHITE' ? clock.white : clock.black) : null
@@ -72,12 +79,21 @@ export default function PlayPage() {
   const [stored, setStored] = useState<{ gameId: number; id: number } | null>(null)
   // Looking back at an earlier move (‹ ⏮ or a click in the move list): which ply. null = the live position.
   const [viewPly, setViewPly] = useState<number | null>(null)
+  // Practice: which setup tab, assisted on/off, the last practice pick (for "Try again"), a hint, the live eval.
+  const [params] = useSearchParams()
+  const linkedFen = params.get('fen') ?? ''   // "🤖 Play vs bot from here" links here with ?fen=…
+  const [mode, setMode] = useState<'game' | PracticeMode>(linkedFen ? 'position' : 'game')
+  const [assisted, setAssisted] = useState(false)
+  const [lastPick, setLastPick] = useState<PracticePick | null>(null)
+  const [hint, setHint] = useState<{ fen: string; uci: string; san: string } | null>(null)
+  const [liveEval, setLiveEval] = useState<{ fen: string; eval: PositionEval } | null>(null)
   const { boardColors, lastMoveColor } = useTheme()
 
-  const fen = game?.moves.at(-1)?.fenAfter ?? START_FEN   // the live position (the game goes on here)
+  const startFen = game?.startFen ?? START_FEN
+  const fen = game?.moves.at(-1)?.fenAfter ?? startFen   // the live position (the game goes on here)
   const total = game?.moves.length ?? 0
   const viewing = viewPly !== null && viewPly < total
-  const shownFen = viewing ? (viewPly === 0 ? START_FEN : game!.moves[viewPly - 1].fenAfter) : fen
+  const shownFen = viewing ? (viewPly === 0 ? startFen : game!.moves[viewPly - 1].fenAfter) : fen
   const sideToMove = sideToMoveOf(fen)
   const playing = game !== null && game.end === null
   const yourTurn = playing && sideToMove === game.you
@@ -114,7 +130,7 @@ export default function PlayPage() {
   // The game just ended: store it (Stockfish then reviews it on the server, see AutoAnalysis.java).
   const ended = game?.end != null
   useEffect(() => {
-    if (!game || !ended || game.moves.length === 0) return
+    if (!game || !ended || game.moves.length === 0 || game.practice) return   // practice games: only when you press Analyse
     let cancelled = false
     const forGame = game.id
     setSaving(true)
@@ -153,11 +169,13 @@ export default function PlayPage() {
     if (!botTurn || !game) return
     let cancelled = false
     const forGame = game.id
-    api.botMove(game.bot.level, game.moves.map((m) => m.uci))
+    const asked = game.moves.length
+    api.botMove(game.bot.level, game.moves.map((m) => m.uci), game.startFen === START_FEN ? undefined : game.startFen)
       .then((reply) => {
         if (cancelled) return
         setGame((g) => {
-          if (!g || g.id !== forGame || g.end) return g   // a newer game, or already over (e.g. on time)
+          // A newer game, already over (e.g. on time), or the moves changed meanwhile (a takeback): ignore.
+          if (!g || g.id !== forGame || g.end || g.moves.length !== asked) return g
           let next = reply.move ? addMove(g, reply.move, Date.now()) : g
           if (reply.status !== 'ONGOING') {
             next = { ...next, end: { result: reply.result as GameEnd['result'], reason: REASONS[reply.status] } }
@@ -180,7 +198,7 @@ export default function PlayPage() {
       setNow(t)
       setGame((g) => {
         if (!g || !g.clock || g.end) return g
-        const toMove = sideToMoveOf(g.moves.at(-1)?.fenAfter ?? START_FEN)
+        const toMove = sideToMoveOf(g.moves.at(-1)?.fenAfter ?? g.startFen)
         if (remaining(g.clock, toMove, toMove, t) > 0) return g   // same object = React skips the update
         const flagged = toMove === 'WHITE' ? { ...g.clock, white: 0 } : { ...g.clock, black: 0 }
         return { ...g, clock: flagged, end: { result: lossFor(toMove), reason: 'timeout' } }
@@ -189,16 +207,55 @@ export default function PlayPage() {
     return () => clearInterval(timer)
   }, [playing, game?.clock, gameId])
 
-  function start() {
+  // Assisted games: Stockfish's evaluation of the live position, for the eval bar.
+  const evalWanted = game?.assisted ? fen : null
+  useEffect(() => {
+    if (!evalWanted) return
+    let cancelled = false
+    api.evaluatePosition(evalWanted, 'stockfish', 12)
+      .then((e) => !cancelled && setLiveEval({ fen: evalWanted, eval: e }))
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [evalWanted])
+
+  /** A new game: a normal one, or (pick) a practice position, where you play the side to move with no clock. */
+  function start(pick: PracticePick | null = null) {
     const bot = bots.find((b) => b.level === level)
     if (!bot) return
-    const you: Color = colorChoice === 'RANDOM' ? (Math.random() < 0.5 ? 'WHITE' : 'BLACK') : colorChoice
+    const you: Color = pick ? (pick.you ?? sideToMoveOf(pick.fen))
+      : colorChoice === 'RANDOM' ? (Math.random() < 0.5 ? 'WHITE' : 'BLACK') : colorChoice
+    const timed = !pick && !assisted   // practice and assisted games have no clock
     const t = Date.now()
     setError(null)
     setNow(t)
     setViewPly(null)
-    setGame({ id: t, you, bot, moves: [], clocks: [], baseSeconds: timeControl.minutes === null ? null : timeControl.minutes * 60,
-      clock: newClock(timeControl, t), end: null })
+    setHint(null)
+    setLastPick(pick)
+    setGame({ id: t, you, bot, startFen: pick?.fen ?? START_FEN, assisted: assisted || pick !== null, practice: pick,
+      moves: [], clocks: [], baseSeconds: timed && timeControl.minutes !== null ? timeControl.minutes * 60 : null,
+      clock: timed ? newClock(timeControl, t) : null, end: null })
+  }
+
+  /** Assisted: take back your last move (and the bot's answer). In practice, also after the game ended. */
+  function takeback() {
+    setGame((g) => {
+      if (!g) return g
+      const moverOf = (i: number) => sideToMoveOf(i === 0 ? g.startFen : g.moves[i - 1].fenAfter)   // who played move i+1
+      let k = g.moves.length
+      if (k > 0 && moverOf(k - 1) !== g.you) k--   // the bot's last move
+      if (k > 0 && moverOf(k - 1) === g.you) k--   // your move before it
+      return { ...g, moves: g.moves.slice(0, k), clocks: g.clocks.slice(0, k), end: null }
+    })
+    setHint(null)
+    setViewPly(null)
+  }
+
+  /** Assisted: Stockfish's best move for you here, as an arrow. */
+  async function showHint() {
+    const [line] = await api.engineLines(fen, 14, 1)
+    if (line?.uci[0]) setHint({ fen, uci: line.uci[0], san: line.san[0] })
   }
 
   function resign() {
@@ -206,9 +263,24 @@ export default function PlayPage() {
   }
 
   const storedId = stored && game && stored.gameId === game.id ? stored.id : null
-  function analyse() {
-    if (storedId !== null) navigate(`/games/${storedId}`)
+  /** Opens the stored game in the review (a practice game is stored now, when you ask). */
+  async function analyse() {
+    if (storedId !== null) {
+      navigate(`/games/${storedId}`)
+      return
+    }
+    if (!game?.end) return
+    setSaving(true)
+    try {
+      const saved = await api.saveBotGame(toPgn(game), game.you)
+      rememberBotGame(saved.id)
+      navigate(`/games/${saved.id}`)
+    } catch (e) {
+      setError((e as Error).message)
+      setSaving(false)
+    }
   }
+  const goal = game?.end && game.practice?.goal ? goalReached(game.end, game.you, game.practice.goal) : null
 
   // ---------- drawing ----------
   const you = game?.you ?? (colorChoice === 'BLACK' ? 'BLACK' : 'WHITE')
@@ -218,12 +290,19 @@ export default function PlayPage() {
   const squareStyles: Record<string, CSSProperties> = lastMove
     ? { [lastMove.slice(0, 2)]: { background: lastMoveColor }, [lastMove.slice(2, 4)]: { background: lastMoveColor } }
     : {}
+  const hintArrow = hint && hint.fen === fen && !viewing
+    ? [{ startSquare: hint.uci.slice(0, 2), endSquare: hint.uci.slice(2, 4), color: 'rgba(129, 182, 76, 0.85)' }] : []
+  const barEval = game?.assisted && liveEval?.fen === fen ? asMoveEval(liveEval.eval, 1) : null
 
   return (
     <div className="game-layout">
       <div className="board-column">
         <PlayerRow name={game ? `${game.bot.name} (bot)` : 'Bot'} rating={game ? `~${game.bot.approxElo}` : undefined}
                    color={other(you)} game={game} fen={shownFen} sideToMove={sideToMove} now={now} thinking={botTurn} />
+        <div className="board-wrap">
+        {barEval && (
+          <EvalBar whitePercent={whiteWinPercent(barEval, 1, START_FEN)} label={formatEval(barEval, 1, START_FEN)} flipped={you !== 'WHITE'} />
+        )}
         <BoardFrame flipped={you !== 'WHITE'}>
           <div className="board">
             <Chessboard options={{
@@ -240,11 +319,13 @@ export default function PlayPage() {
               onSquareMouseDown: input.onSquareMouseDown, // right-click marks a square, right-drag draws an arrow
               onSquareMouseUp: input.onSquareMouseUp,
               squareStyles: { ...squareStyles, ...input.inputStyles },
+              arrows: hintArrow,
               animationDurationInMs: 150,
               ...boardColors,
             }} />
           </div>
         </BoardFrame>
+        </div>
         <PlayerRow name="You" color={you} game={game} fen={shownFen} sideToMove={sideToMove} now={now} thinking={false} />
       </div>
 
@@ -254,18 +335,31 @@ export default function PlayPage() {
         {!playing && (
           <div className="card compact">
             {game?.end && <ResultBanner end={game.end} you={game.you} />}
+            {goal !== null && (
+              <div className={`goal-banner ${goal ? 'win' : 'loss'}`}>
+                {goal ? '🎯 Goal reached! Well done.' : `Goal: ${game!.practice!.goal === 'win' ? 'win' : 'hold the draw'}. Take back or try again.`}
+              </div>
+            )}
             {game?.end && storedId !== null && (
               <span className="muted small">✓ Saved to your bot games (My games). Stockfish is reviewing it.</span>
             )}
             {game?.end && (
               <div className="analyse-controls">
-                <button className="btn primary" onClick={analyse} disabled={storedId === null}
+                <button className="btn primary" onClick={() => void analyse()} disabled={saving || (!game.practice && storedId === null)}
                         title={saving ? 'Saving the game…' : undefined}>Analyse this game</button>
-                <button className="btn" onClick={start}>Rematch</button>
+                {game.practice
+                  ? <button className="btn" onClick={() => start(lastPick)}>↻ Try again</button>
+                  : <button className="btn" onClick={() => start()}>Rematch</button>}
+                {game.practice && <button className="btn" onClick={takeback}>↶ Take back</button>}
               </div>
             )}
 
             <strong className="setup-title">{game ? 'New game' : 'Play against a bot'}</strong>
+            <div className="segmented wrap practice-tabs">
+              {([['game', '♟ Game'], ['position', '📋 From position'], ['mistakes', '❌ My mistakes'], ['endgames', '🏁 Endgames']] as const).map(([key, label]) => (
+                <button key={key} className={`seg ${mode === key ? 'active' : ''}`} onClick={() => setMode(key)}>{label}</button>
+              ))}
+            </div>
             <div className="bot-grid">
               {bots.map((b) => (
                 <button key={b.level} className={`bot-card ${b.level === level ? 'active' : ''}`} onClick={() => setLevel(b.level)}>
@@ -276,6 +370,14 @@ export default function PlayPage() {
             </div>
             <span className="muted small">{bots.find((b) => b.level === level)?.description}</span>
 
+            {mode !== 'game' && (
+              <PracticePicker mode={mode} initialFen={linkedFen} onPick={(pick) => start(pick)} />
+            )}
+            {mode === 'game' && (<>
+            <label className="switch assisted-switch" title="Take back moves, ask for a hint, see the evaluation bar. No clock.">
+              <input type="checkbox" checked={assisted} onChange={(e) => setAssisted(e.target.checked)} />
+              <span>🎓 Assisted (takebacks, hints, eval bar, no clock)</span>
+            </label>
             <div className="setup-row">
               <span className="muted small">Play as</span>
               <div className="segmented">
@@ -286,7 +388,7 @@ export default function PlayPage() {
                 ))}
               </div>
             </div>
-            <div className="setup-row">
+            {!assisted && <div className="setup-row">
               <span className="muted small">Time</span>
               <div className="segmented wrap">
                 {TIME_CONTROLS.map((tc) => (
@@ -295,22 +397,26 @@ export default function PlayPage() {
                   </button>
                 ))}
               </div>
-            </div>
-            <button className="btn primary" onClick={start} disabled={bots.length === 0}>Start game</button>
+            </div>}
+            <button className="btn primary" onClick={() => start()} disabled={bots.length === 0}>Start game</button>
+            </>)}
           </div>
         )}
 
         {/* The game panel: who you're playing, the moves, and Resign at the bottom. */}
         {game && (
           <div className="game-panel">
-            <div className="panel-tabs"><span className="panel-tab active">vs {game.bot.name}</span></div>
+            <div className="panel-tabs"><span className="panel-tab active">
+              {game.practice ? `${game.practice.label} · vs ${game.bot.name}` : `vs ${game.bot.name}`}{game.assisted && !game.practice ? ' · 🎓 assisted' : ''}
+            </span></div>
             <div className="panel-body">
+              {game.practice?.note && <span className="practice-note small">{game.practice.note}</span>}
               {playing && (
                 <span className="muted small">{yourTurn ? 'Your move: drag or tap a piece. You can pre-move while the bot thinks.' : `${game.bot.name} is thinking…`}</span>
               )}
               {game.moves.length > 0
                 ? <MoveList moves={game.moves.map((m, i) => ({ ...m, ply: i + 1 }))} evals={new Map()}
-                            currentPly={shownPly} onSelect={goTo} />
+                            currentPly={shownPly} onSelect={goTo} startsWithBlack={sideToMoveOf(game.startFen) === 'BLACK'} />
                 : <span className="muted small">No moves yet.</span>}
               {viewing && (
                 <button className="btn back-to-game" onClick={() => setViewPly(null)}>
@@ -324,6 +430,13 @@ export default function PlayPage() {
             )}
             {playing && (
               <div className="panel-actions">
+                {game.assisted && (
+                  <>
+                    <button className="btn" onClick={() => void showHint()} disabled={!yourTurn || viewing}
+                            title="Stockfish's best move for you here">💡 Hint{hint && hint.fen === fen ? `: ${hint.san}` : ''}</button>
+                    <button className="btn" onClick={takeback} disabled={total === 0}>↶ Take back</button>
+                  </>
+                )}
                 <button className="btn" onClick={resign}>⚑ Resign</button>
               </div>
             )}
@@ -349,9 +462,15 @@ function PlayerRow({ name, rating, color, game, fen, sideToMove, now, thinking }
   const ms = game?.clock ? remaining(game.clock, color, game.end ? other(color) : sideToMove, game.end ? game.clock.runningSince : now) : null
   useLowTimeWarning(game?.you === color ? ms : null, running) // beeps under 10 s, your clock only
   return (
-    <PlayerStrip name={name} rating={rating} color={color} fen={fen} clockMs={ms} running={running}
+    <PlayerStrip name={name} rating={rating} color={color} fen={fen} startFen={game?.startFen} clockMs={ms} running={running}
                  tags={thinking && <span className="spinner" />} />
   )
+}
+
+/** Did a drill reach its goal? A win always counts; for a "hold the draw" drill a draw is enough. */
+function goalReached(end: GameEnd, you: Color, want: 'win' | 'draw'): boolean {
+  const won = end.result !== '1/2-1/2' && (end.result === '1-0') === (you === 'WHITE')
+  return won || (want === 'draw' && end.result === '1/2-1/2')
 }
 
 function ResultBanner({ end, you }: { end: GameEnd; you: Color }) {
@@ -377,13 +496,15 @@ function toPgn(game: BotGame): string {
   const date = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`
   const botElo = String(game.bot.approxElo)
   const headers = [
-    ['Event', 'Game vs bot'], ['Date', date], ['White', white], ['Black', black],
+    ['Event', game.practice ? `Practice vs bot: ${game.practice.label}` : game.assisted ? 'Assisted game vs bot' : 'Game vs bot'],
+    ['Date', date], ['White', white], ['Black', black],
+    ...(game.startFen !== START_FEN ? [['SetUp', '1'], ['FEN', game.startFen]] : []),
     ['Result', game.end!.result], ['Termination', game.end!.reason],
     [game.you === 'WHITE' ? 'BlackElo' : 'WhiteElo', botElo],
     ...(game.clock && game.baseSeconds !== null ? [['TimeControl', `${game.baseSeconds}+${game.clock.increment / 1000}`]] : []),
   ].map(([k, v]) => `[${k} "${v}"]`).join('\n')
   // "1. e4 {[%clk 0:04:58.2]} e5 {[%clk 0:04:59.0]} …": the review reads these to show time per move.
   const clk = (i: number) => (game.clocks[i] === undefined ? '' : ` {[%clk ${formatClk(game.clocks[i])}]}`)
-  const moves = game.moves.map((m, i) => (i % 2 === 0 ? `${i / 2 + 1}. ${m.san}` : m.san) + clk(i)).join(' ')
+  const moves = numberedFromFen(game.startFen, game.moves.map((m) => m.san), clk)
   return `${headers}\n\n${moves} ${game.end!.result}\n`
 }

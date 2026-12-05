@@ -440,6 +440,9 @@ export const api = {
   nextPuzzle: (player?: string) =>
     request<NextPuzzle>(`/api/puzzles/next${player ? `?player=${encodeURIComponent(player)}` : ''}`),
   attemptPuzzle: (id: number, uci: string) => request<PuzzleAttempt>(`/api/puzzles/${id}/attempt`, json({ uci })),
+  /** The positions before your mistakes, newest games first (Play → Practice your mistakes). */
+  recentMistakes: (player?: string) =>
+    request<PuzzleView[]>(`/api/puzzles?limit=40${player ? `&player=${encodeURIComponent(player)}` : ''}`),
   revealPuzzle: (id: number) => request<PuzzleAttempt>(`/api/puzzles/${id}/reveal`, { method: 'POST' }),
 
   // ---- your look settings, saved with your account ----
@@ -486,11 +489,12 @@ export const api = {
   listBots: () => request<BotLevel[]>('/api/bots'),
 
   /** Send every move so far; the server checks them and answers with the bot's move. */
-  botMove: (level: number, moves: string[]) =>
+  /** fen: where the game started (practice); omit for the normal start. */
+  botMove: (level: number, moves: string[], fen?: string) =>
     request<BotReply>('/api/bots/move', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ level, moves }),
+      body: JSON.stringify({ level, moves, fen }),
     }),
 
   startAnalysis: (gameId: number, engine: EngineName, depth: number) =>

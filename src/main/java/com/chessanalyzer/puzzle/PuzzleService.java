@@ -129,6 +129,18 @@ public class PuzzleService {
         return new NextPuzzle(view, puzzles.countDue(who, now), puzzles.countAll(who), puzzles.nextDueAt(who));
     }
 
+    /** The positions before your mistakes, newest games first: to play them out against a bot. */
+    @Transactional(readOnly = true)
+    public List<PuzzleView> recent(String player, int limit) {
+        String who = player == null || player.isBlank() ? null : player.trim().toLowerCase();
+        return puzzles.findRecent(who, PageRequest.of(0, Math.max(1, Math.min(limit, 100)))).stream().map(p -> {
+            Game g = p.getGame();
+            return new PuzzleView(p.getId(), p.getFen(), Board.fromFen(p.getFen()).sideToMove(), p.getPlayedSan(),
+                    p.getClassification(), g.getId(), g.getWhite(), g.getBlack(), g.getPlayedAt(),
+                    p.getAttempts(), p.getSolved());
+        }).toList();
+    }
+
     public AttemptResult attempt(long puzzleId, String uci) {
         Puzzle puzzle = load(puzzleId);
         Board board = Board.fromFen(puzzle.getFen());

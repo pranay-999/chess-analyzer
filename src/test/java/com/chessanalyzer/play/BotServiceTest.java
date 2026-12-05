@@ -18,6 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BotServiceTest {
 
@@ -48,6 +49,18 @@ class BotServiceTest {
         BotReply reply = bots.reply(List.of("f2f3", "e7e5", "g2g4", "d8h4"), 1);
         assertNull(reply.move());
         assertEquals(GameStatus.CHECKMATE, reply.status());
+    }
+
+    @Test
+    void practiceStartsFromAnyPosition() {
+        // Queen vs king drill, you (White) played Qh5+: the bot (Black) must answer with a king move from THAT position.
+        String drill = "8/8/8/4k3/8/8/8/4K2Q w - - 0 1";
+        BotReply reply = bots.reply(drill, List.of("h1h5"), 2);
+        assertEquals(GameStatus.ONGOING, reply.status());
+        assertDoesNotThrow(() -> GameState.replay(Board.fromFen(drill), List.of("h1h5", reply.move().uci())));
+        assertTrue(reply.move().san().startsWith("K"));
+
+        assertThrows(IllegalArgumentException.class, () -> bots.reply("not a fen", List.of(), 1));
     }
 
     @Test

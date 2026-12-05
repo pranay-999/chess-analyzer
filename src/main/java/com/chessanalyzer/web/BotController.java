@@ -29,13 +29,15 @@ public class BotController {
 
     /**
      * POST /api/bots/move   body: {"level": 3, "moves": ["e2e4", "e7e5", "g1f3"]}
+     *                       or {"level": 8, "fen": "8/8/8/4k3/8/8/8/4K2Q w - - 0 1", "moves": []}  (practice from a position)
      * Returns the bot's reply (or just the final status if your move ended the game).
      */
     @PostMapping("/move")
     public BotReply move(@RequestBody BotMoveRequest request) {
-        return bots.reply(request.moves(), request.level());
+        return bots.reply(request.fen(), request.moves(), request.level());
     }
 
-    public record BotMoveRequest(int level, List<String> moves) {
+    /** @param fen optional starting position; null = the normal start */
+    public record BotMoveRequest(int level, List<String> moves, String fen) {
     }
 }

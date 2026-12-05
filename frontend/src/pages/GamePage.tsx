@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { Chessboard } from 'react-chessboard'
-import { Link, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import {
   api, type Analysis, type Color, type EngineName, type GameDetail, type LegalMove, type MoveEval, type MoveView, type PositionEval,
 } from '../api'
@@ -61,6 +61,7 @@ const ENGINES: Record<EngineName, { label: string; depths: { value: number; labe
  */
 export default function GamePage() {
   const { id = '' } = useParams() // from the URL /games/:id
+  const navigate = useNavigate()
   const [game, setGame] = useState<GameDetail | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [ply, setPly] = useState(0) // 0 = start position, N = after move N
@@ -541,7 +542,11 @@ export default function GamePage() {
           </span>
           <NavButtons onFirst={() => go(0)} onPrev={() => step(-1)} onNext={() => step(1)} onLast={() => go(total)}
                       onPlay={total > 0 ? () => { setVariation(null); if (!autoplay && ply >= total) setPly(0); setAutoplay(!autoplay) } : undefined} playing={autoplay}
-                      extra={<button className="nav-btn" onClick={() => setFlipped((f) => !f)} title="Flip board" aria-label="Flip board">⇅</button>} />
+                      extra={<>
+                        <button className="nav-btn" onClick={() => setFlipped((f) => !f)} title="Flip board" aria-label="Flip board">⇅</button>
+                        <button className="nav-btn" onClick={() => navigate(`/play?fen=${encodeURIComponent(fen)}`)}
+                                title="Play vs bot from this position" aria-label="Play vs bot from this position">🤖</button>
+                      </>} />
         </div>
       </aside>
     </div>
