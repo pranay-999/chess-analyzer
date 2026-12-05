@@ -14,6 +14,8 @@ import { useTheme } from '../../theme'
 import BoardFrame from '../BoardFrame'
 import EngineLines from '../EngineLines'
 import EvalBar from '../EvalBar'
+import PlayerStrip from '../PlayerStrip'
+import AnalysisPanel, { type MoreAction } from '../analysis/AnalysisPanel'
 import NavButtons from '../NavButtons'
 import MoveStatsPanel from './MoveStatsPanel'
 
@@ -36,12 +38,13 @@ function whitePercent(line: EngineLine): number {
   return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1)
 }
 
-export default function OpeningExplorer({ initialPath, startFen = START_FEN, side, onMenu, onSave, onPathChange, onPractise, onSaved }: {
+export default function OpeningExplorer({ initialPath, startFen = START_FEN, side, analysis, onSave, onPathChange, onPractise, onSaved }: {
   initialPath: PathMove[]
+  /** Analysis-board mode: player labels around the board and the tabbed AnalysisPanel instead of the explorer panel. */
+  analysis?: { onNew: () => void; onReview: (startFen: string, path: PathMove[]) => void; more: MoreAction[] }
   startFen?: string       // a set-up position instead of the normal start
   side?: ReactNode        // shown instead of the explorer panel (the Analysis board's menu)
-  onMenu?: () => void     // adds a "☰ Menu" button to the panel
-  onSave?: (startFen: string, uci: string[]) => void // adds a "Save" button
+  onSave?: (startFen: string, uci: string[]) => void // the analysis panel's Save button
   onPathChange?: (startFen: string, uci: string[]) => void // every change (the Analysis board remembers it)
   onPractise?: (san: string[], color: Color, name: string | null) => void // absent = no practice buttons
   onSaved?: () => void // a line was added to the repertoire (so the page reloads its list)
@@ -161,12 +164,13 @@ export default function OpeningExplorer({ initialPath, startFen = START_FEN, sid
   return (
     <div className="game-layout">
       <div className="board-column">
-        <div className="opening-name">
+        {analysis && <PlayerStrip name={flipped ? 'White' : 'Black'} color={flipped ? 'WHITE' : 'BLACK'} fen={fen} startFen={startFen} />}
+        {!analysis && <div className="opening-name">
           {/* Before any move there's no opening yet (the book's first line merely passes through here). */}
           <strong>{index === 0 ? (fromStart ? 'Starting position' : 'Set-up position') : info?.name ?? 'Out of the opening list'}</strong>
           {index > 0 && info?.eco && <span className="tag plain">{info.eco}</span>}
           {info && !info.inBook && <span className="tag out-of-book">Out of book</span>}
-        </div>
+        </div>}
         <div className="board-wrap">
         {/* The evaluation bar keeps its last value while Stockfish thinks about the new position. */}
         {best?.line && (
@@ -195,22 +199,29 @@ export default function OpeningExplorer({ initialPath, startFen = START_FEN, sid
           </div>
         </BoardFrame>
         </div>
-        <p className="hint muted small">
-          {showArrows ? 'Green arrows = the book moves here (darkest = most played). ' : ''}Drag any move to try your own.
-        </p>
-        <MoveStatsPanel fen={fen} legal={legal && legal.fen === fen ? legal.moves : null} onPlay={play} />
+        {analysis ? <PlayerStrip name={flipped ? 'Black' : 'White'} color={flipped ? 'BLACK' : 'WHITE'} fen={fen} startFen={startFen} /> : (
+          <>
+            <p className="hint muted small">
+              {showArrows ? 'Green arrows = the book moves here (darkest = most played). ' : ''}Drag any move to try your own.
+            </p>
+            <MoveStatsPanel fen={fen} legal={legal && legal.fen === fen ? legal.moves : null} onPlay={play} />
+          </>
+        )}
       </div>
 
-      {side ? <aside className="side-column">{side}</aside> : (
+      {side ? <aside className="side-column">{side}</aside> : analysis ? (
+        <aside className="side-column">
+          <AnalysisPanel fen={fen} startFen={startFen} path={path} index={index} info={info} continuations={continuations}
+                         legal={legal && legal.fen === fen ? legal.moves : null}
+                         onSelect={setIndex} onPlay={play} onPlayLine={(uci) => void playLine(uci)}
+                         onBest={(f, line) => setBest({ fen: f, line })} onFlip={() => setFlipped((f) => !f)}
+                         onNew={analysis.onNew} onReview={() => analysis.onReview(startFen, path.slice(0, index))}
+                         onSave={() => onSave?.(startFen, uciPath ? uciPath.split(' ') : [])} more={analysis.more} />
+        </aside>
+      ) : (
       <aside className="side-column">
         <div className="game-panel">
           <div className="panel-body">
-            {(onMenu || onSave) && (
-              <div className="row-buttons panel-toolbar">
-                {onMenu && <button className="btn" onClick={onMenu}>☰ Analysis menu</button>}
-                {onSave && <button className="btn primary" onClick={() => onSave(startFen, uciPath ? uciPath.split(' ') : [])}>💾 Save analysis</button>}
-              </div>
-            )}
             <EngineLines fen={fen} onPlay={(uci) => void playLine(uci)} onBest={(f, line) => setBest({ fen: f, line })} />
 
             {fromStart && (

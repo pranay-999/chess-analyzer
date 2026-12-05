@@ -12,6 +12,7 @@ import CollectionsPanel from '../components/analysis/CollectionsPanel'
 import GameSearchPanel from '../components/analysis/GameSearchPanel'
 import PositionEditor from '../components/analysis/PositionEditor'
 import SavedAnalysesPanel from '../components/analysis/SavedAnalysesPanel'
+import type { MoreAction } from '../components/analysis/AnalysisPanel'
 import OpeningExplorer, { type PathMove } from '../components/openings/OpeningExplorer'
 import { savedChessUsername } from '../prefs'
 
@@ -27,6 +28,34 @@ function loadLast(): BoardState | null {
     return raw ? (JSON.parse(raw) as BoardState) : null
   } catch {
     return null
+  }
+}
+
+/**
+ * The moves as a PGN, e.g. for "Copy PGN" or "Review". A set-up position goes in [SetUp]/[FEN] headers,
+ * and the move numbers continue from that position (a line starting with Black reads "12... Nf6").
+ */
+function toPgn(startFen: string, path: PathMove[]): string {
+  const headers = ['[Event "Analysis board"]', '[White "White"]', '[Black "Black"]', '[Result "*"]']
+  if (startFen !== START_FEN) headers.push('[SetUp "1"]', `[FEN "${startFen}"]`)
+  const [, side, , , , full] = startFen.split(' ')
+  let number = Number(full) || 1
+  let white = side !== 'b'
+  const parts: string[] = []
+  path.forEach((m, i) => {
+    if (white) parts.push(`${number}. ${m.san}`)
+    else parts.push(i === 0 ? `${number}... ${m.san}` : m.san)
+    if (!white) number++
+    white = !white
+  })
+  return `${headers.join('\n')}\n\n${parts.join(' ')} *\n`
+}
+
+async function copy(text: string) {
+  try {
+    await navigator.clipboard.writeText(text)
+  } catch {
+    window.prompt('Copy this:', text)   // clipboard blocked: show it to copy by hand
   }
 }
 
@@ -83,6 +112,26 @@ export default function AnalyzePage() {
     }
   }
 
+  /** "Review": store the moves as a game, start a Stockfish review, and open it. */
+  async function review(startFen: string, path: PathMove[]) {
+    try {
+      const game = await api.importGame(toPgn(startFen, path), 'WHITE')
+      await api.startAnalysis(game.id, 'stockfish', 16)
+      navigate(`/games/${game.id}`)
+    } catch (e) {
+      window.alert((e as Error).message)
+    }
+  }
+
+  const more: MoreAction[] = [
+    { label: '☰ Analysis menu', onClick: () => setView('menu') },
+    { label: '✏️ Set up position', onClick: () => setView('setup') },
+    { label: '💾 Saved analyses', onClick: () => setView('saved') },
+    { label: '🗂️ Game collections', onClick: () => setView('collections') },
+    { label: '📋 Copy FEN', onClick: (b) => void copy(b.fen) },
+    { label: '📋 Copy PGN', onClick: (b) => void copy(toPgn(b.startFen, b.path)) },
+  ]
+
   function choose(choice: MenuChoice) {
     setError(null)
     if (choice === 'new') void openBoard(START_FEN, [])
@@ -115,7 +164,8 @@ export default function AnalyzePage() {
     <div className="analyze-page">
       <h1>Analysis board</h1>
       <OpeningExplorer key={board.key} initialPath={board.path} startFen={board.startFen} side={side}
-                       onMenu={() => setView('menu')} onPathChange={onPathChange}
+                       analysis={{ onNew: () => void openBoard(START_FEN, []), onReview: (f, p) => void review(f, p), more }}
+                       onPathChange={onPathChange}
                        onSave={(startFen, moves) => { setToSave({ startFen, moves }); setView('save') }} />
     </div>
   )

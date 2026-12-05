@@ -55,6 +55,7 @@ A full-stack app with a Spring Boot backend, PostgreSQL, Stockfish, and a chess 
 ### Everywhere
 - **Analysis board** with an evaluation bar and a menu: paste & load, **set up any position** (board editor), **game search**
   over every stored game, **game collections** and **saved analyses** (with an account), and "load previous".
+  The side panel has **Analysis / Games / Explore** tabs, compact engine lines, and **New · Save · Review · ⋯** buttons.
 - **Phone-ready web app** (PWA): on Android it appears in the Chess.com app's *Share* menu; on iPhone, a one-tap *Paste*.
 - **Browser extension** (`extension/`): an *Analyse* button on Chess.com and Lichess game pages.
 - **Fair play**: only finished games can be imported, and the server checks this with each site.

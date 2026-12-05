@@ -7,7 +7,7 @@ import { api, type GameCollection, type GameSearchFilters, type GameSummary, typ
 import { useAuth } from '../../auth'
 import { savedChessUsername } from '../../prefs'
 
-export default function GameSearchPanel({ onBack }: { onBack: () => void }) {
+export default function GameSearchPanel({ onBack, embedded = false }: { onBack?: () => void; embedded?: boolean }) {
   const { user } = useAuth()
   const [filters, setFilters] = useState<GameSearchFilters>({ player: savedChessUsername() ?? '', color: '', result: '' })
   const [page, setPage] = useState<Page<GameSummary> | null>(null)
@@ -35,10 +35,8 @@ export default function GameSearchPanel({ onBack }: { onBack: () => void }) {
 
   const set = (k: keyof GameSearchFilters) => (e: { target: { value: string } }) => setFilters({ ...filters, [k]: e.target.value })
 
-  return (
-    <div className="game-panel">
-      <div className="panel-header"><button className="back-btn" onClick={onBack} aria-label="Back">←</button> 🔎 Game search</div>
-      <div className="panel-body">
+  const body = (
+      <div className={embedded ? 'tab-body' : 'panel-body'}>
         <form className="search-form" onSubmit={(e) => { e.preventDefault(); void search(0) }}>
           <label>Player<input id="search-player" value={filters.player ?? ''} onChange={set('player')} placeholder="username" /></label>
           <label>Played as
@@ -93,6 +91,12 @@ export default function GameSearchPanel({ onBack }: { onBack: () => void }) {
           </>
         )}
       </div>
+  )
+  if (embedded) return body
+  return (
+    <div className="game-panel">
+      <div className="panel-header"><button className="back-btn" onClick={onBack} aria-label="Back">←</button> 🔎 Game search</div>
+      {body}
     </div>
   )
 }

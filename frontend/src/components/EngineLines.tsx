@@ -16,8 +16,9 @@ function loadOn(): boolean {
   }
 }
 
-export default function EngineLines({ fen, onPlay, onBest }: {
+export default function EngineLines({ fen, onPlay, onBest, compact = false }: {
   fen: string
+  compact?: boolean // one row per line, cut off at the edge, with ▾ to see all of it
   onPlay: (uci: string[]) => void // the line's moves up to (and including) the clicked one
   onBest?: (fen: string, best: EngineLine | null) => void // the top line, e.g. for an evaluation bar
 }) {
@@ -25,6 +26,9 @@ export default function EngineLines({ fen, onPlay, onBest }: {
   const { showArrows, setShowArrows } = useTheme()
   const [result, setResult] = useState<{ fen: string; lines: EngineLine[] } | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
+  const [open, setOpen] = useState<{ fen: string; rows: number[] }>({ fen: '', rows: [] })   // expanded rows (per position)
+  const expanded = (i: number) => open.fen === fen && open.rows.includes(i)
+  const toggleRow = (i: number) => setOpen({ fen, rows: expanded(i) ? open.rows.filter((r) => r !== i) : [...(open.fen === fen ? open.rows : []), i] })
 
   useEffect(() => {
     if (!on) return
@@ -57,7 +61,7 @@ export default function EngineLines({ fen, onPlay, onBest }: {
   const whiteToMove = side === 'w'
 
   return (
-    <section className="engine-lines" aria-label="Engine lines">
+    <section className={`engine-lines ${compact ? 'compact' : ''}`} aria-label="Engine lines">
       <div className="engine-head">
         <label className="switch">
           <input type="checkbox" checked={on} onChange={toggle} />
@@ -73,7 +77,7 @@ export default function EngineLines({ fen, onPlay, onBest }: {
         : !lines ? <p className="muted small engine-wait"><span className="spinner inline" /> Thinking…</p>
           : lines.length === 0 ? <p className="muted small">No legal moves: the game is over here.</p>
             : lines.map((line, i) => (
-              <div key={i} className="engine-line-row">
+              <div key={i} className={`engine-line-row ${expanded(i) ? 'expanded' : ''}`}>
                 <span className={scoreClass(line.cp, line.mate)}>{formatScore(line.cp, line.mate)}</span>
                 <span className="pv">
                   {line.san.map((san, j) => {
@@ -87,6 +91,10 @@ export default function EngineLines({ fen, onPlay, onBest }: {
                     )
                   })}
                 </span>
+                {compact && (
+                  <button className="pv-toggle" onClick={() => toggleRow(i)} aria-label={expanded(i) ? 'Show less' : 'Show the whole line'}
+                          aria-expanded={expanded(i)}>{expanded(i) ? '▴' : '▾'}</button>
+                )}
               </div>
             )))}
     </section>
