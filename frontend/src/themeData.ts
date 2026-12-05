@@ -32,6 +32,10 @@ export interface BoardStyle {
   texture?: 'ice' | 'marble' | 'wood'
   /** A soft light-to-dark gradient on every square, so the board looks glossy instead of flat. */
   sheen?: boolean
+  /** Coordinates in the corners of the squares (instead of outside the board). */
+  coordsInside?: boolean
+  /** The last move is always shown in `highlight` (not in the colour of its review label). */
+  plainHighlight?: boolean
 }
 
 export const BOARDS: Record<Exclude<BoardName, 'theme'>, BoardStyle> = {
@@ -50,16 +54,17 @@ export const BOARDS: Record<Exclude<BoardName, 'theme'>, BoardStyle> = {
   blue: { label: 'Blue', light: '#dee3e6', dark: '#8ca2ad', highlight: 'rgba(155, 199, 0, 0.45)' },
   grey: { label: 'Grey', light: '#e6e6e6', dark: '#a3a7ad', highlight: 'rgba(255, 214, 79, 0.55)' },
   purple: { label: 'Purple', light: '#efeaf6', dark: '#8f7bb3', highlight: 'rgba(255, 214, 79, 0.55)' },
-  nordic: { label: 'Nordic', light: '#e9edf3', dark: '#9fb0c8', highlight: 'rgba(59, 110, 245, 0.3)' },
+  nordic: { label: 'Nordic', light: '#e9edf3', dark: '#9fb0c8', highlight: 'rgba(59, 110, 245, 0.3)', coordsInside: true, plainHighlight: true },
 }
 
 /** Piece sets: "default" = react-chessboard's own; the others are image files in public/pieces/<name>/ (see CREDITS.md). */
-export type PieceSetName = 'default' | 'chessnut' | 'maestro' | 'merida'
+export type PieceSetName = 'default' | 'chessnut' | 'maestro' | 'merida' | 'nordic'
 export const PIECE_SETS: { name: PieceSetName; label: string }[] = [
   { name: 'default', label: 'Classic' },
   { name: 'chessnut', label: 'Chessnut' },
   { name: 'maestro', label: 'Maestro' },
   { name: 'merida', label: 'Merida' },
+  { name: 'nordic', label: 'Nordic' },   // solid glyphs drawn in code (theme.tsx), like design #4
 ]
 
 /** Each theme's own board, used when the board choice is "Match theme". */
@@ -90,7 +95,7 @@ export const THEME_SETS: { label: string; theme: ThemeName; board: Exclude<Board
   { label: 'Daylight', theme: 'sky', board: 'sky', pieces: 'chessnut' },
   { label: 'Library', theme: 'wood', board: 'wood', pieces: 'merida' },
   { label: 'Marble Hall', theme: 'dark', board: 'marble', pieces: 'maestro' },
-  { label: 'Nordic Light', theme: 'nordic', board: 'nordic', pieces: 'default' },
+  { label: 'Nordic Light', theme: 'nordic', board: 'nordic', pieces: 'nordic' },
 ]
 
 /** Board size limits (px of the board column), for the 🎨 slider and the corner drag handle. */

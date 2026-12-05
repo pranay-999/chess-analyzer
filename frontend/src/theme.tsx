@@ -35,9 +35,19 @@ interface ThemeState {
     darkSquareStyle: CSSProperties
     boardStyle: CSSProperties
     pieces?: PieceImages
+    // Only for boards with coordinates inside the squares:
+    showNotation?: boolean
+    lightSquareNotationStyle?: CSSProperties
+    darkSquareNotationStyle?: CSSProperties
+    alphaNotationStyle?: CSSProperties
+    numericNotationStyle?: CSSProperties
   }
   /** Last-move highlight that suits the current board (e.g. light blue on Ice). */
   lastMoveColor: string
+  /** The board draws its own coordinates inside the squares (BoardFrame then leaves its outside ones out). */
+  coordsInside: boolean
+  /** Show the last move in lastMoveColor even in the review (instead of the colour of its label). */
+  plainHighlight: boolean
 }
 
 /** Light from the top-left, a touch of shade bottom-right: drawn over the square's own colour. */
@@ -52,8 +62,34 @@ const PIECE_TYPES = ['wK', 'wQ', 'wR', 'wB', 'wN', 'wP', 'bK', 'bQ', 'bR', 'bB',
  * board doesn't get brand-new functions, and re-draw every piece, on each render.
  */
 const pieceCache = new Map<PieceSetName, PieceImages>()
+/**
+ * "Nordic" pieces: the chess symbols from the font (♚♛♜♝♞♟), drawn in an SVG so they scale with the
+ * square. White = white with a dark outline, Black = dark navy with a faint light edge (design #4).
+ * paint-order="stroke" draws the outline first, under the fill, so it doesn't eat into the shape.
+ * U+FE0E asks for the plain text symbol: without it some systems show ♟ as a coloured emoji.
+ */
+const GLYPHS: Record<string, string> = { K: '♚', Q: '♛', R: '♜', B: '♝', N: '♞', P: '♟' }
+function glyphPieces(): PieceImages {
+  return Object.fromEntries(PIECE_TYPES.map((type) => {
+    const white = type[0] === 'w'
+    return [type, () => (
+      <svg viewBox="0 0 100 100" width="100%" height="100%" style={{ display: 'block', filter: 'drop-shadow(0 2px 2px rgba(0, 0, 0, 0.25))' }}>
+        <text x="50" y="50" textAnchor="middle" dominantBaseline="central" fontSize="94" paintOrder="stroke"
+              fontFamily="'DejaVu Sans', 'Segoe UI Symbol', 'Noto Sans Symbols 2', 'Apple Symbols', sans-serif"
+              fill={white ? '#ffffff' : '#2a3442'} stroke={white ? '#222222' : 'rgba(255, 255, 255, 0.35)'}
+              strokeWidth={white ? 4 : 2} strokeLinejoin="round">{GLYPHS[type[1]]}{'\uFE0E'}</text>
+      </svg>
+    )]
+  }))
+}
+
 function pieceImages(set: PieceSetName): PieceImages | undefined {
   if (set === 'default') return undefined
+  if (set === 'nordic') {
+    let glyphs = pieceCache.get(set)
+    if (!glyphs) pieceCache.set(set, (glyphs = glyphPieces()))
+    return glyphs
+  }
   let images = pieceCache.get(set)
   if (!images) {
     images = Object.fromEntries(PIECE_TYPES.map((type) => [type, () => (
@@ -87,7 +123,7 @@ const prefersDark = () => window.matchMedia('(prefers-color-scheme: dark)').matc
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<ThemeName>(() => load('theme', 'nordic'))   // Nordic Light is the default look (Phase 39)
   const [board, setBoardState] = useState<BoardName>(() => load('board', 'theme'))
-  const [pieceSet, setPieceSetState] = useState<PieceSetName>(() => load('pieces', 'default'))
+  const [pieceSet, setPieceSetState] = useState<PieceSetName>(() => load('pieces', 'nordic'))   // goes with the Nordic default
   const [showArrows, setShowArrowsState] = useState(() => load<string>('arrows', 'off') === 'on')
   const [look, setLookState] = useState<Look>(() => {
     try {
@@ -179,8 +215,17 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         ? { ...defaultBoardStyle(8), backgroundImage: TEXTURES[boardStyle.texture], backgroundSize: 'cover' }
         : defaultBoardStyle(8),
       pieces: pieceImages(pieceSet),
+      ...(boardStyle.coordsInside ? {
+        showNotation: true,   // overrides the boards' own showNotation: false (boardColors is spread after it)
+        lightSquareNotationStyle: { color: boardStyle.dark },
+        darkSquareNotationStyle: { color: boardStyle.light },
+        alphaNotationStyle: { fontSize: '10px', fontWeight: 700, opacity: 0.8, position: 'absolute', bottom: 1, right: 4, userSelect: 'none' },
+        numericNotationStyle: { fontSize: '10px', fontWeight: 700, opacity: 0.8, position: 'absolute', top: 2, left: 3, userSelect: 'none' },
+      } : {}),
     },
     lastMoveColor: boardStyle.highlight,
+    coordsInside: boardStyle.coordsInside ?? false,
+    plainHighlight: boardStyle.plainHighlight ?? false,
   }
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
 }

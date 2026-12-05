@@ -38,6 +38,15 @@ function useResizeHandle() {
 
 export default function BoardFrame({ flipped, children }: { flipped: boolean; children: ReactNode }) {
   const startResize = useResizeHandle()
+  const { coordsInside } = useTheme()
+  if (coordsInside) {   // the board shows its own coordinates in the squares' corners
+    return (
+      <div className="board-frame inside">
+        {children}
+        <span className="resize-handle" title="Drag to resize the board" aria-hidden="true" onPointerDown={startResize} />
+      </div>
+    )
+  }
   const ranks = flipped ? ['1', '2', '3', '4', '5', '6', '7', '8'] : ['8', '7', '6', '5', '4', '3', '2', '1']
   const files = flipped ? ['h', 'g', 'f', 'e', 'd', 'c', 'b', 'a'] : ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']
   return (

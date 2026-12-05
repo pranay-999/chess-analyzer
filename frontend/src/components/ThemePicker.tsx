@@ -124,8 +124,8 @@ export default function ThemePicker() {
           <div className="swatch-grid">
             {PIECE_SETS.map((p) => (
               <button key={p.name} className={`swatch ${pieceSet === p.name ? 'active' : ''}`} onClick={() => setPieceSet(p.name)}>
-                {p.name === 'default'
-                  ? <span className="piece-preview default" aria-hidden="true">♞</span>
+                {p.name === 'default' || p.name === 'nordic'
+                  ? <span className={`piece-preview ${p.name}`} aria-hidden="true">♞</span>
                   : <img className="piece-preview" src={`/pieces/${p.name}/wN.svg`} alt="" />}
                 {p.label}
               </button>

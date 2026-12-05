@@ -70,7 +70,7 @@ export default function GamePage() {
   const [engine, setEngine] = useState<EngineName>('stockfish')
   const [depth, setDepth] = useState(ENGINES.stockfish.defaultDepth)
   const [starting, setStarting] = useState(false)
-  const { boardColors, lastMoveColor, showArrows } = useTheme() // square colours from the 🎨 menu
+  const { boardColors, lastMoveColor, plainHighlight, showArrows } = useTheme() // square colours from the 🎨 menu
   // Your own line, if you've dragged a piece (null = following the real game).
   const [variation, setVariation] = useState<Variation | null>(null)
   // Legal moves / live engine eval, each remembered together with the FEN they belong to.
@@ -304,7 +304,7 @@ export default function GamePage() {
 
   // Highlight the last move: in the colour of its label once analysed (yellow before). Your own moves: blue.
   let lastMove: string | null = ply > 0 ? moves[ply - 1].uci : null
-  let tint = currentEval
+  let tint = currentEval && !plainHighlight   // the Nordic board keeps its calm blue (the badge still shows the label)
     ? `color-mix(in srgb, ${CLASSIFICATION[currentEval.classification].color} 55%, transparent)` // the label's colour
     : lastMoveColor
   if (exploring) {

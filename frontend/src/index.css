@@ -1354,3 +1354,7 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
 [data-theme="nordic"] .nav-btn:hover { background: #e4e9f1; }
 [data-theme="nordic"] .move.active { background: #3b6ef5; color: #ffffff; }
 [data-theme="nordic"] .move.active span[style] { color: #ffffff !important; }
+
+/* ---------- boards with the coordinates inside the squares (the Nordic board, Phase 39) ---------- */
+.board-frame.inside { grid-template-columns: 1fr; }
+.piece-preview.nordic { font-size: 24px; line-height: 26px; text-align: center; color: #2a3442; font-family: 'DejaVu Sans', 'Segoe UI Symbol', 'Noto Sans Symbols 2', sans-serif; }
