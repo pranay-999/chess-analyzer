@@ -5,7 +5,7 @@
 // Saving analyses and keeping collections need a real account (see AccountNeeded).
 
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { api, type SavedAnalysis } from '../api'
 import AnalysisMenu, { type MenuChoice } from '../components/analysis/AnalysisMenu'
 import CollectionsPanel from '../components/analysis/CollectionsPanel'
@@ -68,7 +68,11 @@ function looksLikeFen(text: string): boolean {
 export default function AnalyzePage() {
   const navigate = useNavigate()
   const [board, setBoard] = useState<{ key: number; startFen: string; path: PathMove[] }>({ key: 0, startFen: START_FEN, path: [] })
-  const [view, setView] = useState<View>('menu')
+  const [params] = useSearchParams()   // the menu links straight to a view: /analyze?view=search
+  const [view, setView] = useState<View>(() => {
+    const wanted = params.get('view')
+    return wanted === 'search' || wanted === 'setup' || wanted === 'saved' || wanted === 'collections' ? wanted : 'menu'
+  })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [previous] = useState(loadLast)          // what "Load previous" restores (read once, at page load)

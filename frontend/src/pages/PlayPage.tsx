@@ -4,7 +4,9 @@ import { useNavigate, useSearchParams } from 'react-router'
 import { api, type BotLevel, type Color, type GameStatus, type LegalMove, type PositionEval } from '../api'
 import { formatEval, whiteWinPercent } from '../chess'
 import EvalBar from '../components/EvalBar'
+import OpeningPicker from '../components/play/OpeningPicker'
 import PracticePicker, { type PracticeMode } from '../components/play/PracticePicker'
+import { bareSan, bookMoves, leftBookAt, pickBookMove, reachedName, type Trainer } from '../openingTrainer'
 import { numberedFromFen, sideToMoveOf, type PracticePick } from '../practice'
 import { asMoveEval } from '../variation'
 import { newClock, pressClock, remaining, TIME_CONTROLS, type Clock, type TimeControl } from '../clock'
@@ -40,6 +42,7 @@ interface BotGame {
   startFen: string // START_FEN, or a practice position
   assisted: boolean // 🎓 takebacks, hints and the eval bar (no clock)
   practice: PracticePick | null // a practice position (not stored automatically)
+  trainer: Trainer | null // "Learn an opening": the opening's lines, which the bot plays from
   moves: LegalMove[]
   clocks: number[] // time left (ms) for the mover after each move: becomes %clk comments in the PGN
   baseSeconds: number | null // starting time per side (for the PGN's TimeControl header); null = no clock
@@ -82,10 +85,16 @@ export default function PlayPage() {
   // Practice: which setup tab, assisted on/off, the last practice pick (for "Try again"), a hint, the live eval.
   const [params] = useSearchParams()
   const linkedFen = params.get('fen') ?? ''   // "🤖 Play vs bot from here" links here with ?fen=…
-  const [mode, setMode] = useState<'game' | PracticeMode>(linkedFen ? 'position' : 'game')
-  const [assisted, setAssisted] = useState(false)
-  const [lastPick, setLastPick] = useState<PracticePick | null>(null)
-  const [hint, setHint] = useState<{ fen: string; uci: string; san: string } | null>(null)
+  // The menu links straight to a tab (/play?mode=opening) or to an assisted game (/play?assisted=1).
+  const [mode, setMode] = useState<'game' | 'opening' | PracticeMode>(() => {
+    const wanted = params.get('mode')
+    if (wanted === 'opening' || wanted === 'position' || wanted === 'mistakes' || wanted === 'endgames') return wanted
+    return linkedFen ? 'position' : 'game'
+  })
+  const [assisted, setAssisted] = useState(params.get('assisted') === '1')
+  const [lastPick, setLastPick] = useState<{ pick: PracticePick | null; trainer: Trainer | null }>({ pick: null, trainer: null })
+  // 💡: the engine's best move, or (learning an opening) the book moves; each drawn as an arrow
+  const [hint, setHint] = useState<{ fen: string; moves: { uci: string; san: string }[] } | null>(null)
   const [liveEval, setLiveEval] = useState<{ fen: string; eval: PositionEval } | null>(null)
   const { boardColors, lastMoveColor } = useTheme()
 
@@ -170,6 +179,24 @@ export default function PlayPage() {
     let cancelled = false
     const forGame = game.id
     const asked = game.moves.length
+
+    // Learning an opening: while its lines go on, the bot plays one of their moves (random, weighted
+    // by how many lines use it, so you meet the variations), after a short pause like a real reply.
+    const bookSan = game.trainer ? pickBookMove(game.trainer, game.moves.map((m) => m.san)) : null
+    if (bookSan) {
+      const timer = setTimeout(() => {
+        api.legalMoves(fen).then((moves) => {
+          const move = moves.find((m) => bareSan(m.san) === bookSan)
+          if (cancelled || !move) return
+          setGame((g) => (!g || g.id !== forGame || g.end || g.moves.length !== asked ? g : addMove(g, move, Date.now())))
+        }).catch((e: Error) => !cancelled && setError(e.message))
+      }, 450)
+      return () => {
+        cancelled = true
+        clearTimeout(timer)
+      }
+    }
+
     api.botMove(game.bot.level, game.moves.map((m) => m.uci), game.startFen === START_FEN ? undefined : game.startFen)
       .then((reply) => {
         if (cancelled) return
@@ -220,8 +247,21 @@ export default function PlayPage() {
     }
   }, [evalWanted])
 
+  /** Learn an opening: load its lines, then a game from the start where the bot plays them. */
+  async function startOpening(name: string, you: Color) {
+    try {
+      const lines = await api.openingFamily(name)
+      if (lines.length === 0) throw new Error(`No lines found for ${name}`)
+      start({ fen: START_FEN, label: `Learn: ${name}`, you,
+        note: `The bot plays the ${name} and its variations (${lines.length} lines). Play the book moves on your side; 💡 shows them.` },
+      { name, lines: lines.map((l) => ({ name: l.name, san: l.san })) })
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }
+
   /** A new game: a normal one, or (pick) a practice position, where you play the side to move with no clock. */
-  function start(pick: PracticePick | null = null) {
+  function start(pick: PracticePick | null = null, trainer: Trainer | null = null) {
     const bot = bots.find((b) => b.level === level)
     if (!bot) return
     const you: Color = pick ? (pick.you ?? sideToMoveOf(pick.fen))
@@ -232,8 +272,8 @@ export default function PlayPage() {
     setNow(t)
     setViewPly(null)
     setHint(null)
-    setLastPick(pick)
-    setGame({ id: t, you, bot, startFen: pick?.fen ?? START_FEN, assisted: assisted || pick !== null, practice: pick,
+    setLastPick({ pick, trainer })
+    setGame({ id: t, you, bot, startFen: pick?.fen ?? START_FEN, assisted: assisted || pick !== null, practice: pick, trainer,
       moves: [], clocks: [], baseSeconds: timed && timeControl.minutes !== null ? timeControl.minutes * 60 : null,
       clock: timed ? newClock(timeControl, t) : null, end: null })
   }
@@ -252,10 +292,17 @@ export default function PlayPage() {
     setViewPly(null)
   }
 
-  /** Assisted: Stockfish's best move for you here, as an arrow. */
+  /** Assisted: Stockfish's best move for you here, as an arrow. Learning an opening: its book moves instead. */
   async function showHint() {
+    const book = game?.trainer ? bookMoves(game.trainer, game.moves.map((m) => m.san)).slice(0, 3) : []
+    if (book.length > 0) {
+      const moves = await api.legalMoves(fen)
+      const found = book.map(([san]) => moves.find((m) => bareSan(m.san) === san)).filter((m) => m !== undefined)
+      setHint({ fen, moves: found.map((m) => ({ uci: m.uci, san: m.san })) })
+      return
+    }
     const [line] = await api.engineLines(fen, 14, 1)
-    if (line?.uci[0]) setHint({ fen, uci: line.uci[0], san: line.san[0] })
+    if (line?.uci[0]) setHint({ fen, moves: [{ uci: line.uci[0], san: line.san[0] }] })
   }
 
   function resign() {
@@ -291,7 +338,23 @@ export default function PlayPage() {
     ? { [lastMove.slice(0, 2)]: { background: lastMoveColor }, [lastMove.slice(2, 4)]: { background: lastMoveColor } }
     : {}
   const hintArrow = hint && hint.fen === fen && !viewing
-    ? [{ startSquare: hint.uci.slice(0, 2), endSquare: hint.uci.slice(2, 4), color: 'rgba(129, 182, 76, 0.85)' }] : []
+    ? hint.moves.map((m, i) => ({ startSquare: m.uci.slice(0, 2), endSquare: m.uci.slice(2, 4), color: `rgba(129, 182, 76, ${i === 0 ? 0.9 : 0.5})` }))
+    : []
+  // Learning an opening: which line we're in, or where (and how) the game left the book.
+  const sans = game?.moves.map((m) => m.san) ?? []
+  const trainerStatus = game?.trainer ? (() => {
+    const left = leftBookAt(game.trainer, sans)
+    const reached = reachedName(game.trainer, sans)
+    if (left) {
+      const yours = sideToMoveOf(left.ply === 1 ? game.startFen : game.moves[left.ply - 2].fenAfter) === game.you
+      const number = `${Math.ceil(left.ply / 2)}${left.ply % 2 === 1 ? '.' : '...'}`
+      return { ok: false, text: yours
+        ? `You left the book at ${number} ${sans[left.ply - 1]}. The ${game.trainer.name} goes ${left.book.slice(0, 3).join(', ')}. Take back and try again, or play on.`
+        : `Out of the book lines now: play on against the bot.` }
+    }
+    const more = bookMoves(game.trainer, sans).length
+    return { ok: true, text: `${reached ? `📖 ${reached}` : `📖 ${game.trainer.name}`}${more ? ' · in book' : ' · the lines end here: play on!'}` }
+  })() : null
   const barEval = game?.assisted && liveEval?.fen === fen ? asMoveEval(liveEval.eval, 1) : null
 
   return (
@@ -348,7 +411,7 @@ export default function PlayPage() {
                 <button className="btn primary" onClick={() => void analyse()} disabled={saving || (!game.practice && storedId === null)}
                         title={saving ? 'Saving the game…' : undefined}>Analyse this game</button>
                 {game.practice
-                  ? <button className="btn" onClick={() => start(lastPick)}>↻ Try again</button>
+                  ? <button className="btn" onClick={() => start(lastPick.pick, lastPick.trainer)}>↻ {game.trainer ? 'Another variation' : 'Try again'}</button>
                   : <button className="btn" onClick={() => start()}>Rematch</button>}
                 {game.practice && <button className="btn" onClick={takeback}>↶ Take back</button>}
               </div>
@@ -356,7 +419,7 @@ export default function PlayPage() {
 
             <strong className="setup-title">{game ? 'New game' : 'Play against a bot'}</strong>
             <div className="segmented wrap practice-tabs">
-              {([['game', '♟ Game'], ['position', '📋 From position'], ['mistakes', '❌ My mistakes'], ['endgames', '🏁 Endgames']] as const).map(([key, label]) => (
+              {([['game', '♟ Game'], ['opening', '📖 Learn an opening'], ['position', '📋 From position'], ['mistakes', '❌ My mistakes'], ['endgames', '🏁 Endgames']] as const).map(([key, label]) => (
                 <button key={key} className={`seg ${mode === key ? 'active' : ''}`} onClick={() => setMode(key)}>{label}</button>
               ))}
             </div>
@@ -370,7 +433,8 @@ export default function PlayPage() {
             </div>
             <span className="muted small">{bots.find((b) => b.level === level)?.description}</span>
 
-            {mode !== 'game' && (
+            {mode === 'opening' && <OpeningPicker onStart={(name, you) => void startOpening(name, you)} />}
+            {mode !== 'game' && mode !== 'opening' && (
               <PracticePicker mode={mode} initialFen={linkedFen} onPick={(pick) => start(pick)} />
             )}
             {mode === 'game' && (<>
@@ -411,6 +475,7 @@ export default function PlayPage() {
             </span></div>
             <div className="panel-body">
               {game.practice?.note && <span className="practice-note small">{game.practice.note}</span>}
+              {trainerStatus && <span className={`trainer-status small ${trainerStatus.ok ? 'ok' : 'off'}`}>{trainerStatus.text}</span>}
               {playing && (
                 <span className="muted small">{yourTurn ? 'Your move: drag or tap a piece. You can pre-move while the bot thinks.' : `${game.bot.name} is thinking…`}</span>
               )}
@@ -433,7 +498,8 @@ export default function PlayPage() {
                 {game.assisted && (
                   <>
                     <button className="btn" onClick={() => void showHint()} disabled={!yourTurn || viewing}
-                            title="Stockfish's best move for you here">💡 Hint{hint && hint.fen === fen ? `: ${hint.san}` : ''}</button>
+                            title={game.trainer ? 'The book moves here' : "Stockfish's best move for you here"}>
+                      💡 Hint{hint && hint.fen === fen ? `: ${hint.moves.map((m) => m.san).join(', ')}` : ''}</button>
                     <button className="btn" onClick={takeback} disabled={total === 0}>↶ Take back</button>
                   </>
                 )}

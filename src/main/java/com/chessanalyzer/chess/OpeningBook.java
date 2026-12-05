@@ -107,6 +107,21 @@ public final class OpeningBook {
                 .toList();
     }
 
+    /**
+     * Every line of one opening: the line called exactly `name`, and all its variations
+     * ("Sicilian Defense" → "Sicilian Defense: Najdorf Variation", "…, English Attack", …).
+     */
+    public static List<Line> family(String name) {
+        String n = name == null ? "" : name.trim().toLowerCase(Locale.ROOT);
+        if (n.isEmpty()) return List.of();
+        return Data.LINES.stream()
+                .filter(l -> {
+                    String ln = l.name().toLowerCase(Locale.ROOT);
+                    return ln.equals(n) || ln.startsWith(n + ":") || ln.startsWith(n + ",");
+                })
+                .toList();
+    }
+
     /** The book's position key: pieces, side to move and castling (see the class comment). */
     public static String key(String fen) {
         String[] parts = fen.split(" ");

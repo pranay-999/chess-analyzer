@@ -474,6 +474,8 @@ export const api = {
   // ---- openings: explore, practise, your repertoire ----
   searchOpenings: (q: string, limit = 30) =>
     request<OpeningLine[]>(`/api/openings?q=${encodeURIComponent(q)}&limit=${limit}`),
+  /** An opening and all its variations, e.g. "Sicilian Defense" (Play → Learn an opening). */
+  openingFamily: (name: string) => request<OpeningLine[]>(`/api/openings/family?name=${encodeURIComponent(name)}`),
   replayOpening: (san: string[]) =>
     request<OpeningReplay>(`/api/openings/replay?moves=${encodeURIComponent(san.join(' '))}`),
   openingPosition: (fen: string) => request<OpeningPosition>(`/api/openings/position?fen=${encodeURIComponent(fen)}`),

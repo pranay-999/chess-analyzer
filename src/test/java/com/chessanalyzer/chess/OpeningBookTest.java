@@ -2,6 +2,8 @@ package com.chessanalyzer.chess;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -19,6 +21,17 @@ class OpeningBookTest {
         Board italian = play("e2e4", "e7e5", "g1f3", "b8c6", "f1c4");
         assertTrue(OpeningBook.contains(italian.toFen()));
         assertEquals("Italian Game", OpeningBook.nameOf(italian.toFen()).orElseThrow());
+    }
+
+    @Test
+    void anOpeningFamilyIsTheLineAndAllItsVariations() {
+        List<OpeningBook.Line> sicilian = OpeningBook.family("Sicilian Defense");
+        assertTrue(sicilian.size() > 50, "the Sicilian has many variations");
+        assertTrue(sicilian.stream().allMatch(l -> l.name().startsWith("Sicilian Defense")));
+        assertTrue(sicilian.stream().anyMatch(l -> l.name().startsWith("Sicilian Defense: Najdorf")));
+        // "Sicilian Defense" must not pull in an unrelated name that merely starts the same way
+        assertTrue(OpeningBook.family("Sicilian").isEmpty());
+        assertTrue(OpeningBook.family("").isEmpty());
     }
 
     @Test

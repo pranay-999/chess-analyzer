@@ -108,8 +108,11 @@ const ThemeContext = createContext<ThemeState | null>(null)
  */
 function upgradeSavedLook() {
   try {
-    if (localStorage.getItem('lookVersion') === String(LOOK_VERSION)) return
-    for (const key of ['theme', 'board', 'pieces', 'boardSize', 'look']) localStorage.removeItem(key)
+    const saved = Number(localStorage.getItem('lookVersion') ?? 0)
+    if (saved >= LOOK_VERSION) return
+    // Version 2 changed everything; version 3 only the default layout.
+    const keys = saved < 2 ? ['theme', 'board', 'pieces', 'boardSize', 'look'] : ['look']
+    for (const key of keys) localStorage.removeItem(key)
     localStorage.setItem('lookVersion', String(LOOK_VERSION))
   } catch {
     // storage blocked: nothing saved to upgrade

@@ -19,16 +19,17 @@
       // (theme.tsx keeps it up to date afterwards.)
       try {
         // An older saved look is dropped after a redesign (LOOK_VERSION in themeData.ts; theme.tsx does the same).
-        if (localStorage.getItem('lookVersion') !== '2') {
-          ['theme', 'board', 'pieces', 'boardSize', 'look'].forEach(function (k) { localStorage.removeItem(k) })
-          localStorage.setItem('lookVersion', '2')
+        var v = Number(localStorage.getItem('lookVersion') || 0)
+        if (v < 3) {
+          (v < 2 ? ['theme', 'board', 'pieces', 'boardSize', 'look'] : ['look']).forEach(function (k) { localStorage.removeItem(k) })
+          localStorage.setItem('lookVersion', '3')
         }
         var t = localStorage.getItem('theme') || 'nordic'
         if (t === 'auto') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
         document.documentElement.dataset.theme = t
         // The layout choices (🎨 → Layout), same reason. theme.tsx checks the values properly later.
-        // Default layout (Nordic: top bar); keep in step with DEFAULT_LOOK in themeData.ts.
-        document.documentElement.dataset.layout = 'topbar'
+        // Default layout (the sidebar); keep in step with DEFAULT_LOOK in themeData.ts.
+        document.documentElement.dataset.layout = 'sidebar'
         var look = JSON.parse(localStorage.getItem('look') || '{}')
         for (var k in look) if (/^(layout|panel|density|corners|font)$/.test(k)) document.documentElement.dataset[k] = String(look[k])
       } catch (e) {}

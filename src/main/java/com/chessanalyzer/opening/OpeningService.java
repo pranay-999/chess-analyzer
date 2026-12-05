@@ -62,6 +62,11 @@ public class OpeningService {
         return OpeningBook.search(query, Math.clamp(limit, 1, MAX_RESULTS)).stream().map(LineSummary::of).toList();
     }
 
+    /** All lines of one opening and its variations (Play → Learn an opening: the bot plays these). */
+    public List<LineSummary> family(String name) {
+        return OpeningBook.family(name).stream().map(LineSummary::of).toList();
+    }
+
     /**
      * Plays SAN moves from the starting position. Throws IllegalArgumentException (HTTP 400)
      * on an illegal move. The name is the most specific opening the moves pass through.

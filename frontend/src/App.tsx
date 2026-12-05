@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Link, NavLink, Route, Routes, useLocation, useParams } from 'react-router'
+import { Link, Route, Routes, useLocation, useParams } from 'react-router'
 import { useAuth } from './auth'
 import ErrorBoundary from './components/ErrorBoundary'
 import SettingsSync from './components/SettingsSync'
+import SideNav from './components/SideNav'
 import ThemePicker from './components/ThemePicker'
 import { useTheme } from './theme'
 import AnalyzePage from './pages/AnalyzePage'
@@ -18,7 +19,7 @@ import StatsPage from './pages/StatsPage'
 /** The frame around every page: header + whichever page matches the URL. */
 export default function App() {
   const { user } = useAuth()
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const [navCollapsed, setNavCollapsedState] = useState(() => {
     try {
       return localStorage.getItem('nav') === 'collapsed'
@@ -64,30 +65,30 @@ export default function App() {
           <Link to="/" className="brand">
             <span className="brand-icon">♞</span><span className="nav-label"> Chess Analyzer</span>
           </Link>
-          {/* Wide screens: collapse the sidebar to icons only, for more room for the board. */}
-          <button className="collapse-btn" onClick={() => setNavCollapsed(!navCollapsed)}
-                  title={navCollapsed ? 'Show the menu' : 'Hide the menu'} aria-label={navCollapsed ? 'Show the menu' : 'Hide the menu'}>
-            {navCollapsed ? '»' : '«'}
-          </button>
         </div>
-        <nav className="topnav">
-          <NavLink to="/" end><span className="nav-icon" aria-hidden="true">📂</span><span className="nav-label">My games</span></NavLink>
-          <NavLink to="/stats"><span className="nav-icon" aria-hidden="true">📊</span><span className="nav-label">Stats</span></NavLink>
-          <NavLink to="/openings"><span className="nav-icon" aria-hidden="true">📖</span><span className="nav-label">Openings</span></NavLink>
-          <NavLink to="/puzzles"><span className="nav-icon" aria-hidden="true">🧩</span><span className="nav-label">Puzzles</span></NavLink>
-          <NavLink to="/play"><span className="nav-icon" aria-hidden="true">♟️</span><span className="nav-label">Play</span></NavLink>
-          <NavLink to="/analyze"><span className="nav-icon" aria-hidden="true">🔍</span><span className="nav-label">Analysis board</span></NavLink>
-        </nav>
+        <SideNav />
         {/* Your name (or Log in), and ⚙: account, sounds and the look all live in that one menu. */}
         <div className="account">
           {user
             ? <span className="who" title="Logged in"><span aria-hidden="true">👤</span><span className="nav-label"> {user.username}</span></span>
             : <Link to="/login" className="who" title="Log in"><span aria-hidden="true">👤</span><span className="nav-label"> Log in</span></Link>}
-          <ThemePicker />
+          {/* The row of small icons at the bottom, like Chess.com's: search, import, settings, collapse. */}
+          <div className="nav-icons">
+            <Link to="/analyze?view=search" className="icon-btn" title="Game search" aria-label="Game search">🔎</Link>
+            <Link to="/import" className="icon-btn" title="Import a game" aria-label="Import a game">📥</Link>
+            <ThemePicker />
+            {/* Wide screens: collapse the sidebar to icons only, for more room for the board. */}
+            <button className="icon-btn collapse-btn" onClick={() => setNavCollapsed(!navCollapsed)}
+                    title={navCollapsed ? 'Show the menu' : 'Hide the menu'} aria-label={navCollapsed ? 'Show the menu' : 'Hide the menu'}>
+              {navCollapsed ? '»' : '«'}
+            </button>
+          </div>
         </div>
       </header>
       <main className="container">
-        <ErrorBoundary key={pathname}>
+        {/* A new key = a fresh page. Menu links to another tab of the same page (/play?mode=…) change only the
+            query, so those pages are keyed by it too. */}
+        <ErrorBoundary key={['/play', '/openings', '/analyze'].includes(pathname) ? pathname + search : pathname}>
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/analyze" element={<AnalyzePage />} />

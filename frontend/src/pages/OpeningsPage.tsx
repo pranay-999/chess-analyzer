@@ -5,6 +5,7 @@
 //   My games    the openings you actually play and where you leave the book
 
 import { useCallback, useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { api, type Color, type OpeningDeviation, type RepertoireLine } from '../api'
 import { useAuth } from '../auth'
 import OpeningExplorer, { type PathMove } from '../components/openings/OpeningExplorer'
@@ -19,7 +20,11 @@ const EXTRA_MAIN_LINE_MOVES = 4
 
 export default function OpeningsPage() {
   const { user } = useAuth()
-  const [tab, setTab] = useState<Tab>('explore')
+  const [params] = useSearchParams()   // the menu links straight to a tab: /openings?tab=repertoire
+  const [tab, setTab] = useState<Tab>(() => {
+    const wanted = params.get('tab')
+    return wanted === 'practise' || wanted === 'repertoire' || wanted === 'games' ? wanted : 'explore'
+  })
   const [explorePath, setExplorePath] = useState<{ key: number; path: PathMove[] }>({ key: 0, path: [] })
   const [practice, setPractice] = useState<{ key: number; target: PracticeTarget } | null>(null)
   const [lines, setLines] = useState<RepertoireLine[] | null>(null)

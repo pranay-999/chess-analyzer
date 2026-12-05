@@ -49,6 +49,12 @@ public class OpeningController {
         return openings.search(q, limit);
     }
 
+    /** GET /api/openings/family?name=Sicilian Defense — that opening's lines and all its variations. */
+    @GetMapping("/api/openings/family")
+    public List<LineSummary> family(@RequestParam String name) {
+        return openings.family(name);
+    }
+
     /** GET /api/openings/replay?moves=e4 c5 Nf3 — the moves played out, with every position. */
     @GetMapping("/api/openings/replay")
     public LineDetail replay(@RequestParam String moves) {
