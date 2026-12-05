@@ -31,6 +31,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.time.YearMonth;
 import java.time.ZoneOffset;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -168,6 +169,32 @@ class AppIntegrationTest {
         GameDetail game = http.get().uri("/api/games/{id}", summary.id()).retrieve().body(GameDetail.class);
         assertEquals(4, game.moves().size());
         assertEquals(null, game.chesscomUrl());
+    }
+
+    @Test
+    void finishedBotGamesAreStoredAndListed() {
+        String pgn = """
+                [Event "Game vs bot"]
+                [White "You"]
+                [Black "Casual (bot)"]
+                [Result "1-0"]
+                [TimeControl "300+0"]
+
+                1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 1-0
+                """;
+        ResponseEntity<GameSummary> created = http.post().uri("/api/bot-games")
+                .body(Map.of("pgn", pgn, "you", "WHITE"))
+                .retrieve().toEntity(GameSummary.class);
+        assertEquals(HttpStatus.CREATED, created.getStatusCode());
+        GameSummary game = created.getBody();
+        assertEquals(GameSource.BOT, game.source());
+        assertEquals("WIN", game.outcome());
+        assertEquals("blitz", game.timeClass());   // 5 minutes
+
+        // Logged out, the browser lists its games by id; without the id, they aren't anyone's to see.
+        GameSummary[] mine = http.get().uri("/api/bot-games?ids={id}", game.id()).retrieve().body(GameSummary[].class);
+        assertEquals(List.of(game.id()), Arrays.stream(mine).map(GameSummary::id).toList());
+        assertEquals(0, http.get().uri("/api/bot-games").retrieve().body(GameSummary[].class).length);
     }
 
     @Test

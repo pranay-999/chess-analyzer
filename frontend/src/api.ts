@@ -21,7 +21,7 @@ export interface GameSummary {
   timeClass: string | null
   openingEco: string | null
   playedAt: string // ISO date, e.g. "2026-11-19T01:35:02Z"
-  source: 'CHESSCOM' | 'PASTED'
+  source: 'CHESSCOM' | 'PASTED' | 'BOT' | 'ONLINE'
 }
 
 export interface Page<T> {
@@ -387,6 +387,16 @@ export const api = {
       headers: { 'Content-Type': 'application/json' }, // tells Spring the body is JSON (@RequestBody)
       body: JSON.stringify({ text, playerColor, asPlayer }),
     }),
+  /** A finished bot game: stored for your account (or, logged out, without an owner). */
+  saveBotGame: (pgn: string, you: Color) =>
+    request<GameSummary>('/api/bot-games', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pgn, you }),
+    }),
+  /** Your bot games, newest first; ids = the ones this browser played while logged out. */
+  botGames: (ids: number[]) =>
+    request<GameSummary[]>(`/api/bot-games${ids.length ? `?ids=${ids.join(',')}` : ''}`),
 
   /** Returns null when the game has never been analysed by this engine (the API answers 404). */
   getAnalysis: async (gameId: number, engine: EngineName): Promise<Analysis | null> => {

@@ -4,6 +4,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -35,6 +36,18 @@ public class GameService {
         String normalized = username.trim().toLowerCase(Locale.ROOT);
         return PageResponse.from(games.findByPlayerUsernameOrderByPlayedAtDesc(normalized, pageRequest)
                 .map(GameSummary::from));
+    }
+
+    static final int MAX_BOT_GAMES = 200;
+
+    /**
+     * Bot games: the account's own (ownerId) plus the ownerless ones whose ids the browser remembers.
+     * Either may be missing; -1 stands in for "none" (see GameRepository.findBotGames).
+     */
+    public List<GameSummary> botGames(Long ownerId, List<Long> ids) {
+        List<Long> safeIds = ids == null || ids.isEmpty() ? List.of(-1L) : ids.stream().limit(MAX_BOT_GAMES).toList();
+        return games.findBotGames(ownerId == null ? -1L : ownerId, safeIds, PageRequest.of(0, MAX_BOT_GAMES))
+                .stream().map(GameSummary::from).toList();
     }
 
     public GameDetail getGame(long id) {

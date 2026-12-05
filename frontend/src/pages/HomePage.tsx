@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { api, type GameSummary, type Page } from '../api'
+import { useAuth } from '../auth'
+import { rememberedBotGames } from '../botGames'
 
 /**
  * "/" — choose a player, sync from Chess.com, browse their games.
@@ -18,6 +20,18 @@ export default function HomePage() {
   const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null)
   const [syncing, setSyncing] = useState(false)
   const [reloadKey, setReloadKey] = useState(0) // bump to reload after a sync
+  const [botGames, setBotGames] = useState<GameSummary[]>([])
+  const [allBotGames, setAllBotGames] = useState(false)   // the list shows 5 until you ask for all
+  const { user: account } = useAuth()
+
+  // Your bot games: by account when logged in, plus the ones this browser played logged out.
+  useEffect(() => {
+    let cancelled = false
+    api.botGames(rememberedBotGames()).then((g) => !cancelled && setBotGames(g)).catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [account])
 
   // First visit with a remembered username: show that player's games straight away.
   useEffect(() => {
@@ -116,6 +130,25 @@ export default function HomePage() {
         </form>
         {message && <p className={message.error ? 'error' : 'muted'}>{message.text}</p>}
       </section>
+
+      {botGames.length > 0 && (
+        <section className="card">
+          <div className="list-header">
+            <h2>🤖 Bot games</h2>
+            <span className="muted">{botGames.length} games</span>
+          </div>
+          <div className="game-list">
+            {(allBotGames ? botGames : botGames.slice(0, 5)).map((g) => (
+              <GameRow key={g.id} game={g} onOpen={() => navigate(`/games/${g.id}`)} />
+            ))}
+          </div>
+          {botGames.length > 5 && (
+            <button className="link-btn small" onClick={() => setAllBotGames(!allBotGames)}>
+              {allBotGames ? 'Show fewer' : `Show all ${botGames.length}`}
+            </button>
+          )}
+        </section>
+      )}
 
       {user && games && (
         <section className="card">

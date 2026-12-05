@@ -47,6 +47,9 @@ public class Game {
     @Column(nullable = false)
     private GameSource source = GameSource.CHESSCOM;
 
+    /** Bot games: the account that played it (just the id, so the game package needn't know about users). */
+    private Long ownerId;
+
     @Column(nullable = false, columnDefinition = "text")
     private String pgn;
 
@@ -111,6 +114,14 @@ public class Game {
         return game;
     }
 
+    /** Turns a pasted game into a stored bot game: who played it, and when it ended (now, not the PGN's date). */
+    public void markAsBotGame(Long ownerId, String timeClass, Instant endedAt) {
+        this.source = GameSource.BOT;
+        this.ownerId = ownerId;
+        this.timeClass = timeClass;
+        this.playedAt = endedAt;
+    }
+
     /** Keeps both sides of the relationship in sync (the list here, and move.game). */
     public void addMove(GameMove move) {
         moves.add(move);
@@ -121,6 +132,7 @@ public class Game {
     public Player getPlayer() { return player; }
     public String getChesscomUrl() { return chesscomUrl; }
     public GameSource getSource() { return source; }
+    public Long getOwnerId() { return ownerId; }
     public String getPgn() { return pgn; }
     public String getWhite() { return white; }
     public String getBlack() { return black; }

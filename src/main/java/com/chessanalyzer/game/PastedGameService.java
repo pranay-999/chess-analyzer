@@ -83,6 +83,32 @@ public class PastedGameService {
         return GameSummary.from(saved);
     }
 
+    /**
+     * A finished bot game (a PGN the Play page wrote), stored as a BOT game of `ownerId`
+     * (null = not logged in). Like any new game, it's announced so Stockfish reviews it.
+     */
+    public GameSummary importBotGame(String pgnText, Color you, Long ownerId) {
+        if (pgnText == null || pgnText.isBlank() || pgnText.length() > MAX_LENGTH) {
+            throw new IllegalArgumentException("Send the game's PGN");
+        }
+        Game game = fromPgn(pgnText.trim(), you == null ? Color.WHITE : you, null);
+        if (game.getMoves().isEmpty()) {
+            throw new IllegalArgumentException("A game with no moves isn't stored");
+        }
+        game.markAsBotGame(ownerId, timeClass(PgnParser.parse(pgnText).header("TimeControl")), Instant.now());
+        Game saved = games.save(game);
+        events.publishEvent(new GamesImportedEvent(List.of(saved.getId())));
+        return GameSummary.from(saved);
+    }
+
+    /** "300+2" → "blitz", like Chess.com's names (estimated game length = base + 40 × increment). */
+    static String timeClass(String timeControl) {
+        if (timeControl == null || !timeControl.matches("\\d+(\\+\\d+)?")) return "unlimited";
+        String[] parts = timeControl.split("\\+");
+        double seconds = Double.parseDouble(parts[0]) + 40 * (parts.length > 1 ? Double.parseDouble(parts[1]) : 0);
+        return seconds < 180 ? "bullet" : seconds < 600 ? "blitz" : seconds < 1800 ? "rapid" : "daily";
+    }
+
     private String fetchPgn(GameLink link) {
         return switch (link.site()) {
             case "chesscom" -> chessCom.fetchFinishedGamePgn(link.kind(), Long.parseLong(link.id()));

@@ -6,6 +6,7 @@ import { newClock, pressClock, remaining, TIME_CONTROLS, type Clock, type TimeCo
 import BoardFrame from '../components/BoardFrame'
 import MoveList from '../components/MoveList'
 import NavButtons from '../components/NavButtons'
+import { rememberBotGame } from '../botGames'
 import PlayerStrip from '../components/PlayerStrip'
 import { useTheme } from '../theme'
 import { useBoardInput } from '../boardInput'
@@ -67,6 +68,8 @@ export default function PlayPage() {
   const [now, setNow] = useState(() => Date.now())
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  // Every finished game is stored by itself: the stored game's id (for "Analyse"), per game.
+  const [stored, setStored] = useState<{ gameId: number; id: number } | null>(null)
   // Looking back at an earlier move (‹ ⏮ or a click in the move list): which ply. null = the live position.
   const [viewPly, setViewPly] = useState<number | null>(null)
   const { boardColors, lastMoveColor } = useTheme()
@@ -107,6 +110,26 @@ export default function PlayPage() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [game, viewPly])
+
+  // The game just ended: store it (Stockfish then reviews it on the server, see AutoAnalysis.java).
+  const ended = game?.end != null
+  useEffect(() => {
+    if (!game || !ended || game.moves.length === 0) return
+    let cancelled = false
+    const forGame = game.id
+    setSaving(true)
+    api.saveBotGame(toPgn(game), game.you)
+      .then((saved) => {
+        rememberBotGame(saved.id)
+        if (!cancelled) setStored({ gameId: forGame, id: saved.id })
+      })
+      .catch((e: Error) => !cancelled && setError(`Couldn't save this game: ${e.message}`))
+      .finally(() => !cancelled && setSaving(false))
+    return () => {
+      cancelled = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per finished game
+  }, [ended, game?.id])
 
   // Load the bot list once.
   useEffect(() => {
@@ -182,16 +205,9 @@ export default function PlayPage() {
     setGame((g) => (g && !g.end ? { ...g, end: { result: lossFor(g.you), reason: 'resignation' } } : g))
   }
 
-  async function analyse() {
-    if (!game?.end) return
-    setSaving(true)
-    try {
-      const saved = await api.importGame(toPgn(game), game.you)
-      navigate(`/games/${saved.id}`)
-    } catch (e) {
-      setError((e as Error).message)
-      setSaving(false)
-    }
+  const storedId = stored && game && stored.gameId === game.id ? stored.id : null
+  function analyse() {
+    if (storedId !== null) navigate(`/games/${storedId}`)
   }
 
   // ---------- drawing ----------
@@ -238,9 +254,13 @@ export default function PlayPage() {
         {!playing && (
           <div className="card compact">
             {game?.end && <ResultBanner end={game.end} you={game.you} />}
+            {game?.end && storedId !== null && (
+              <span className="muted small">✓ Saved to your bot games (My games). Stockfish is reviewing it.</span>
+            )}
             {game?.end && (
               <div className="analyse-controls">
-                <button className="btn primary" onClick={analyse} disabled={saving}>Analyse this game</button>
+                <button className="btn primary" onClick={analyse} disabled={storedId === null}
+                        title={saving ? 'Saving the game…' : undefined}>Analyse this game</button>
                 <button className="btn" onClick={start}>Rematch</button>
               </div>
             )}
