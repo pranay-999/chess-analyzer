@@ -1555,3 +1555,21 @@ h2 { font-size: 16px; }
 .back-link { align-self: flex-start; padding: 0 0 6px; text-decoration: none; }
 /* the panel's header like Chess.com's "Moves" tab bar */
 .play-panel .panel-header { justify-content: flex-start; font-size: 15px; border-bottom: 1px solid var(--border); }
+
+/* =====================================================================================
+   Phase 45: the window never scrolls on a computer screen.
+   The app is exactly one screen tall: the menu stays put and only the page area can scroll, and only
+   when a page really is long (stats). Board pages fit (BoardFrame's useFitToScreen shrinks the board),
+   and My games' list scrolls inside its own card. Phones keep normal page scrolling.
+   ===================================================================================== */
+@media (min-width: 701px) {
+  html, body { height: 100%; overflow: hidden; }
+  #root { height: 100vh; display: flex; flex-direction: column; }
+  #root > .topbar { flex: none; }
+  #root > main.container { flex: 1; min-height: 0; overflow-y: auto; }
+  /* My games: the list takes the rest of the screen and scrolls inside */
+  main.container:has(.games-card) { display: flex; flex-direction: column; }
+  main.container:has(.games-card) > * { flex: none; }
+  main.container > .games-card { flex: 1 0 300px; min-height: 300px; display: flex; flex-direction: column; margin-bottom: 0; }
+  .games-card .game-list { flex: 1; min-height: 0; overflow-y: auto; margin-right: -8px; padding-right: 8px; }
+}

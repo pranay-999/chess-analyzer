@@ -151,7 +151,7 @@ export default function HomePage() {
       )}
 
       {user && games && (
-        <section className="card">
+        <section className="card games-card">
           <div className="list-header">
             <h2>{user}'s games</h2>
             <span className="muted">{games.totalElements} games</span>

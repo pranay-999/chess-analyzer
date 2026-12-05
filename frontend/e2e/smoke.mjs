@@ -109,9 +109,11 @@ async function hover(selector, index = 0) {
 function expect(condition, message) { if (!condition) throw new Error(message) }
 /** The page must never scroll sideways; board pages on a laptop screen must not scroll at all. */
 async function fits(noVerticalScroll) {
-  const [sw, iw, sh, ih] = await js(`[document.documentElement.scrollWidth, innerWidth, document.documentElement.scrollHeight, innerHeight]`)
+  const [sw, iw, sh, ih, ms, mc] = await js(`(() => { const m = document.querySelector('main');
+    return [document.documentElement.scrollWidth, innerWidth, document.documentElement.scrollHeight, innerHeight, m.scrollHeight, m.clientHeight] })()`)
   expect(sw <= iw + 1, `page scrolls sideways (${sw} > ${iw})`)
-  if (noVerticalScroll) expect(sh <= ih + 2, `page scrolls (${sh} > ${ih})`)
+  if (iw > 700) expect(sh <= ih + 2, `the window scrolls (${sh} > ${ih})`)   // never on a computer screen
+  if (noVerticalScroll) expect(ms <= mc + 2, `the page area scrolls (${ms} > ${mc})`)
 }
 
 // ---------------------------------------------------------------- the test run
