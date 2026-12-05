@@ -8,7 +8,7 @@
 import { createContext, useContext, useEffect, useState, type CSSProperties, type JSX, type ReactNode } from 'react'
 import { defaultBoardStyle } from 'react-chessboard'
 import { TEXTURES } from './boardTextures'
-import { BOARD_SIZE_MAX, BOARD_SIZE_MIN, BOARDS, THEME_BOARD, type BoardName, type PieceSetName, type ThemeName } from './themeData'
+import { BOARD_SIZE_MAX, BOARD_SIZE_MIN, BOARDS, cleanLook, THEME_BOARD, type BoardName, type Look, type PieceSetName, type ThemeName } from './themeData'
 
 interface ThemeState {
   theme: ThemeName
@@ -20,6 +20,9 @@ interface ThemeState {
   /** Hint arrows on the board (engine's best move, book moves). Off by default. */
   showArrows: boolean
   setShowArrows: (on: boolean) => void
+  /** Layout and style: navigation, panel side, spacing, corners, font (see Look in themeData.ts). */
+  look: Look
+  setLook: (change: Partial<Look>) => void
   /** Width of the board column in px, or null = fit the screen automatically. */
   boardSize: number | null
   setBoardSize: (px: number | null) => void
@@ -86,6 +89,24 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const [board, setBoardState] = useState<BoardName>(() => load('board', 'theme'))
   const [pieceSet, setPieceSetState] = useState<PieceSetName>(() => load('pieces', 'default'))
   const [showArrows, setShowArrowsState] = useState(() => load<string>('arrows', 'off') === 'on')
+  const [look, setLookState] = useState<Look>(() => {
+    try {
+      return cleanLook(JSON.parse(load('look', '{}')))
+    } catch {
+      return cleanLook(null)
+    }
+  })
+
+  // The look lives in attributes on <html> (data-layout="topbar" …); index.css does the rest.
+  // index.html sets them too, before the page first draws, so there's no flash of the default layout.
+  useEffect(() => {
+    const root = document.documentElement.dataset
+    root.layout = look.layout
+    root.panel = look.panel
+    root.density = look.density
+    root.corners = look.corners
+    root.font = look.font
+  }, [look])
   const [boardSize, setBoardSizeState] = useState<number | null>(() => {
     const saved = Number(load('boardSize', ''))
     return saved >= BOARD_SIZE_MIN ? Math.min(saved, BOARD_SIZE_MAX) : null
@@ -135,6 +156,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     setShowArrows: (on) => {
       setShowArrowsState(on)
       save('arrows', on ? 'on' : 'off')
+    },
+    look,
+    setLook: (change) => {
+      setLookState((old) => {
+        const next = cleanLook({ ...old, ...change })
+        save('look', JSON.stringify(next))
+        return next
+      })
     },
     boardSize,
     setBoardSize: (px) => {

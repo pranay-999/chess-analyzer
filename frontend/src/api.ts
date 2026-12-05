@@ -335,6 +335,7 @@ export interface SavedSettings {
   pieces?: string
   boardSize?: number | null
   arrows?: boolean
+  look?: Partial<Record<string, string>>
 }
 
 export interface SavedAnalysis {

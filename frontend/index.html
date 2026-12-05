@@ -21,6 +21,9 @@
         var t = localStorage.getItem('theme') || 'club'
         if (t === 'auto') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
         document.documentElement.dataset.theme = t
+        // The layout choices (🎨 → Layout), same reason. theme.tsx checks the values properly later.
+        var look = JSON.parse(localStorage.getItem('look') || '{}')
+        for (var k in look) if (/^(layout|panel|density|corners|font)$/.test(k)) document.documentElement.dataset[k] = String(look[k])
       } catch (e) {}
     </script>
   </head>

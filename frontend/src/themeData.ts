@@ -92,3 +92,57 @@ export const THEME_SETS: { label: string; theme: ThemeName; board: Exclude<Board
 /** Board size limits (px of the board column), for the 🎨 slider and the corner drag handle. */
 export const BOARD_SIZE_MIN = 320
 export const BOARD_SIZE_MAX = 1100
+
+// ---------------------------------------------------------------- layout ("Look" in the 🎨 menu)
+// Each choice becomes an attribute on <html> (data-layout, data-panel, …) that index.css reads.
+
+export interface Look {
+  layout: 'sidebar' | 'topbar' | 'focus'   // navigation: a sidebar, a bar along the top, or hidden behind ☰
+  panel: 'right' | 'left'                  // which side of the board the move panel sits on
+  density: 'comfortable' | 'compact'       // spacing and text size
+  corners: 'rounded' | 'round' | 'sharp'   // corner style of cards and buttons
+  font: 'system' | 'serif' | 'mono'
+}
+
+export const DEFAULT_LOOK: Look = { layout: 'sidebar', panel: 'right', density: 'comfortable', corners: 'rounded', font: 'system' }
+
+type Option<K extends keyof Look> = { value: Look[K]; label: string }
+export const LOOK_OPTIONS: { [K in keyof Look]: { label: string; options: Option<K>[] } } = {
+  layout: { label: 'Navigation', options: [
+    { value: 'sidebar', label: '▏Sidebar' }, { value: 'topbar', label: '▔ Top bar' }, { value: 'focus', label: '☰ Hidden' }] },
+  panel: { label: 'Move panel', options: [{ value: 'right', label: 'Right' }, { value: 'left', label: 'Left' }] },
+  density: { label: 'Spacing', options: [{ value: 'comfortable', label: 'Comfortable' }, { value: 'compact', label: 'Compact' }] },
+  corners: { label: 'Corners', options: [
+    { value: 'rounded', label: 'Rounded' }, { value: 'round', label: 'Pill' }, { value: 'sharp', label: 'Sharp' }] },
+  font: { label: 'Font', options: [
+    { value: 'system', label: 'Modern' }, { value: 'serif', label: 'Classic' }, { value: 'mono', label: 'Typewriter' }] },
+}
+
+/** Ready-made combinations, like the theme sets. */
+export const LAYOUT_PRESETS: { label: string; description: string; look: Look }[] = [
+  { label: 'Classic', description: 'Sidebar, panel on the right', look: DEFAULT_LOOK },
+  { label: 'Top bar', description: 'Menu along the top, compact spacing',
+    look: { layout: 'topbar', panel: 'right', density: 'compact', corners: 'rounded', font: 'system' } },
+  { label: 'Focus', description: 'No menu until you need it (☰)',
+    look: { layout: 'focus', panel: 'right', density: 'comfortable', corners: 'round', font: 'system' } },
+  { label: 'Left-handed', description: 'Moves on the left of the board',
+    look: { layout: 'sidebar', panel: 'left', density: 'comfortable', corners: 'rounded', font: 'system' } },
+  { label: 'Tournament', description: 'Sharp corners, classic type',
+    look: { layout: 'topbar', panel: 'right', density: 'comfortable', corners: 'sharp', font: 'serif' } },
+  { label: 'Scoresheet', description: 'Typewriter font, compact',
+    look: { layout: 'sidebar', panel: 'right', density: 'compact', corners: 'sharp', font: 'mono' } },
+]
+
+/** A saved look from storage or the server, with anything unknown replaced by the default. */
+export function cleanLook(raw: unknown): Look {
+  const look = { ...DEFAULT_LOOK }
+  if (raw && typeof raw === 'object') {
+    for (const key of Object.keys(LOOK_OPTIONS) as (keyof Look)[]) {
+      const value = (raw as Record<string, unknown>)[key]
+      if ((LOOK_OPTIONS[key].options as { value: string }[]).some((o) => o.value === value)) {
+        (look as Record<keyof Look, string>)[key] = value as string
+      }
+    }
+  }
+  return look
+}

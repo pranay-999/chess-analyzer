@@ -5,6 +5,7 @@ import ErrorBoundary from './components/ErrorBoundary'
 import SettingsSync from './components/SettingsSync'
 import ThemePicker from './components/ThemePicker'
 import { setSoundOn, useSoundOn } from './sounds'
+import { useTheme } from './theme'
 import AnalyzePage from './pages/AnalyzePage'
 import GamePage from './pages/GamePage'
 import HomePage from './pages/HomePage'
@@ -36,6 +37,18 @@ export default function App() {
     }
   }
 
+  // "Hidden" navigation (🎨 → Layout): the menu slides in from ☰ and closes again when you go to a page.
+  const { look } = useTheme()
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [openedOn, setOpenedOn] = useState(pathname)
+  if (openedOn !== pathname) {   // navigated: close it (adjusting state while rendering, React's documented pattern)
+    setOpenedOn(pathname)
+    setMenuOpen(false)
+  }
+  useEffect(() => {
+    document.documentElement.dataset.menu = look.layout === 'focus' && menuOpen ? 'open' : 'closed'
+  }, [look.layout, menuOpen])
+
   // The CSS reads <html data-nav="collapsed"> (sidebar width, page margin).
   useEffect(() => {
     document.documentElement.dataset.nav = navCollapsed ? 'collapsed' : 'open'
@@ -43,6 +56,11 @@ export default function App() {
   return (
     <>
       <SettingsSync />
+      {look.layout === 'focus' && (
+        <button className="menu-fab" onClick={() => setMenuOpen(!menuOpen)} aria-expanded={menuOpen}
+                aria-label={menuOpen ? 'Close the menu' : 'Open the menu'} title="Menu">{menuOpen ? '✕' : '☰'}</button>
+      )}
+      {look.layout === 'focus' && menuOpen && <div className="menu-scrim" onClick={() => setMenuOpen(false)} />}
       <header className="topbar">
         <div className="brand-row">
           <Link to="/" className="brand">

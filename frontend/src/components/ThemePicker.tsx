@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { TEXTURES, type TextureName } from '../boardTextures'
 import { useTheme } from '../theme'
-import { BOARD_SIZE_MAX, BOARD_SIZE_MIN, BOARDS, PIECE_SETS, THEME_SETS, THEMES, type BoardName } from '../themeData'
+import {
+  BOARD_SIZE_MAX, BOARD_SIZE_MIN, BOARDS, LAYOUT_PRESETS, LOOK_OPTIONS, PIECE_SETS, THEME_SETS, THEMES, type BoardName, type Look,
+} from '../themeData'
 
-/** The 🎨 button in the header: pick a site theme, a board and a piece set. */
+/** The 🎨 button in the header: colours (theme), board (squares, pieces, size) and layout, on three tabs. */
 export default function ThemePicker() {
-  const { theme, setTheme, board, setBoard, pieceSet, setPieceSet, boardSize, setBoardSize, showArrows, setShowArrows } = useTheme()
+  const { theme, setTheme, board, setBoard, pieceSet, setPieceSet, boardSize, setBoardSize, showArrows, setShowArrows, look, setLook } = useTheme()
   const [open, setOpen] = useState(false)
+  const [tab, setTab] = useState<'colours' | 'board' | 'layout'>('colours')
   const ref = useRef<HTMLDivElement>(null)
 
   // Close when clicking anywhere outside the menu, or pressing Escape.
@@ -36,6 +39,14 @@ export default function ThemePicker() {
       </button>
       {open && (
         <div className="picker-menu" role="dialog" aria-label="Appearance">
+          <div className="picker-tabs" role="tablist">
+            {([['colours', '🎨 Colours'], ['board', '♟ Board'], ['layout', '▦ Layout']] as const).map(([key, label]) => (
+              <button key={key} role="tab" aria-selected={tab === key} className={`picker-tab ${tab === key ? 'active' : ''}`}
+                      onClick={() => setTab(key)}>{label}</button>
+            ))}
+          </div>
+
+          {tab === 'board' && (<>
           <div className="size-row">
             <label htmlFor="board-size" className="muted small">Board size{boardSize ? ` · ${boardSize}px` : ''}</label>
             <label className="small fit-toggle">
@@ -50,7 +61,9 @@ export default function ThemePicker() {
             <input type="checkbox" checked={showArrows} onChange={(e) => setShowArrows(e.target.checked)} />
             Show hint arrows (engine's best move, book moves)
           </label>
+          </>)}
 
+          {tab === 'colours' && (<>
           <span className="muted small">Theme sets (page + board + pieces)</span>
           <div className="set-grid">
             {THEME_SETS.map((set) => {
@@ -87,6 +100,9 @@ export default function ThemePicker() {
             ))}
           </div>
 
+          </>)}
+
+          {tab === 'board' && (<>
           <span className="muted small">Board</span>
           <div className="swatch-grid">
             {boards.map((b) => (
@@ -116,8 +132,49 @@ export default function ThemePicker() {
             ))}
           </div>
           <a className="muted small" href="/pieces/CREDITS.md" target="_blank" rel="noopener noreferrer">Piece set credits and licences</a>
+          </>)}
+
+          {tab === 'layout' && (<>
+          <span className="muted small">Layouts</span>
+          <div className="preset-grid">
+            {LAYOUT_PRESETS.map((p) => {
+              const active = (Object.keys(p.look) as (keyof Look)[]).every((k) => look[k] === p.look[k])
+              return (
+                <button key={p.label} className={`preset ${active ? 'active' : ''}`} onClick={() => setLook(p.look)}>
+                  <LayoutPreview look={p.look} />
+                  <span className="preset-text"><strong>{p.label}</strong><span className="muted small">{p.description}</span></span>
+                </button>
+              )
+            })}
+          </div>
+          {(Object.keys(LOOK_OPTIONS) as (keyof Look)[]).map((key) => (
+            <div key={key} className="look-row">
+              <span className="muted small">{LOOK_OPTIONS[key].label}</span>
+              <div className="segmented">
+                {LOOK_OPTIONS[key].options.map((o) => (
+                  <button key={o.value} className={`seg ${look[key] === o.value ? 'active' : ''}`}
+                          onClick={() => setLook({ [key]: o.value } as Partial<Look>)}>{o.label}</button>
+                ))}
+              </div>
+            </div>
+          ))}
+          <span className="muted small">Saved in this browser, and with your account when you're logged in.</span>
+          </>)}
         </div>
       )}
     </div>
+  )
+}
+
+/** A tiny drawing of a layout: navigation, board and move panel as blocks. */
+function LayoutPreview({ look }: { look: Look }) {
+  return (
+    <span className={`layout-preview nav-${look.layout} panel-${look.panel} corners-${look.corners}`} aria-hidden="true">
+      {look.layout !== 'focus' && <span className="lp-nav" />}
+      <span className="lp-main">
+        <span className="lp-board" />
+        <span className="lp-panel" />
+      </span>
+    </span>
   )
 }

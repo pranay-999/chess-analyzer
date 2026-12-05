@@ -1,4 +1,4 @@
-// Keeps your look settings (theme, board, pieces, board size, arrows) in step with your account:
+// Keeps your look settings (theme, board, pieces, board size, arrows, layout) in step with your account:
 // on login they're loaded and applied; after that every change is saved back, a moment later.
 // Without a login nothing changes: the settings simply live in this browser, as before.
 
@@ -6,11 +6,11 @@ import { useEffect, useRef } from 'react'
 import { api, type SavedSettings } from '../api'
 import { useAuth } from '../auth'
 import { useTheme } from '../theme'
-import { BOARDS, PIECE_SETS, THEMES, type BoardName, type PieceSetName, type ThemeName } from '../themeData'
+import { BOARDS, cleanLook, PIECE_SETS, THEMES, type BoardName, type PieceSetName, type ThemeName } from '../themeData'
 
 export default function SettingsSync() {
   const { user } = useAuth()
-  const { theme, setTheme, board, setBoard, pieceSet, setPieceSet, boardSize, setBoardSize, showArrows, setShowArrows } = useTheme()
+  const { theme, setTheme, board, setBoard, pieceSet, setPieceSet, boardSize, setBoardSize, showArrows, setShowArrows, look, setLook } = useTheme()
   // Which user's settings we've loaded. Until then, don't save (we'd overwrite theirs with this browser's).
   const loadedFor = useRef<number | null>(null)
 
@@ -26,7 +26,7 @@ export default function SettingsSync() {
         if (cancelled) return
         if (Object.keys(saved).length === 0) {
           // A new account: start it with this browser's settings.
-          void api.saveSettings({ theme, board, pieces: pieceSet, boardSize, arrows: showArrows }).catch(() => {})
+          void api.saveSettings({ theme, board, pieces: pieceSet, boardSize, arrows: showArrows, look: { ...look } }).catch(() => {})
         }
         // Only apply values this version of the app knows (an old save may hold removed names).
         if (saved.theme && THEMES.some((t) => t.name === saved.theme)) setTheme(saved.theme as ThemeName)
@@ -34,6 +34,7 @@ export default function SettingsSync() {
         if (saved.pieces && PIECE_SETS.some((p) => p.name === saved.pieces)) setPieceSet(saved.pieces as PieceSetName)
         if (saved.boardSize !== undefined) setBoardSize(saved.boardSize)
         if (saved.arrows !== undefined) setShowArrows(saved.arrows)
+        if (saved.look) setLook(cleanLook(saved.look))   // unknown values fall back to the default
         loadedFor.current = user.id
       })
       .catch(() => {}) // can't load: keep this browser's settings, and don't save over the account's
@@ -46,10 +47,10 @@ export default function SettingsSync() {
   // 2. Save changes (one second after the last one, so dragging the size slider sends one request).
   useEffect(() => {
     if (!user || loadedFor.current !== user.id) return
-    const settings: SavedSettings = { theme, board, pieces: pieceSet, boardSize, arrows: showArrows }
+    const settings: SavedSettings = { theme, board, pieces: pieceSet, boardSize, arrows: showArrows, look: { ...look } }
     const timer = setTimeout(() => void api.saveSettings(settings).catch(() => {}), 1000)
     return () => clearTimeout(timer)
-  }, [user, theme, board, pieceSet, boardSize, showArrows])
+  }, [user, theme, board, pieceSet, boardSize, showArrows, look])
 
   return null
 }

@@ -55,6 +55,7 @@ A full-stack app with a Spring Boot backend, PostgreSQL, Stockfish, and a chess 
 - **Practice with a bot**: assisted games (takebacks, hints, eval bar), play out any position, replay the positions before *your* mistakes, and 7 classic endgame drills.
 - **Look back during a game**: step through earlier moves (buttons, move list or arrow keys) while the bot game goes on.
 - **Pre-moves**, drag or tap to move, your own arrows (right-drag) and marked squares (right-click), move sounds.
+- **Layouts**: 6 presets (Classic, Top bar, Focus, Left-handed, Tournament, Scoresheet) plus separate choices for navigation, panel side, spacing, corners and font.
 - **Looks**: textured boards (Ice, Marble, Wood) drawn in code, 3 piece sets ([credits](frontend/public/pieces/CREDITS.md)), legal-move dots while dragging, and **time spent on every move** from the game's clock data.
 
 ### Everywhere
