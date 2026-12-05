@@ -1,8 +1,8 @@
 // Theme and board-colour data (plain values, no React), used by theme.tsx and ThemePicker.
 
-export type ThemeName = 'club' | 'ocean' | 'sunset' | 'royal' | 'candy' | 'sky' | 'auto' | 'light' | 'dark' | 'wood' | 'navy'
+export type ThemeName = 'club' | 'ocean' | 'sunset' | 'royal' | 'candy' | 'sky' | 'auto' | 'light' | 'dark' | 'wood' | 'navy' | 'nordic'
 export type BoardName = 'theme' | 'green' | 'ice' | 'marble' | 'wood' | 'sky' | 'coral' | 'emerald' | 'violet' | 'sand' | 'glass'
-  | 'brown' | 'blue' | 'grey' | 'purple'
+  | 'brown' | 'blue' | 'grey' | 'purple' | 'nordic'
 
 /** `preview` = the CSS background shown on the theme's button (gradient themes show their gradient). */
 export const THEMES: { name: ThemeName; label: string; swatch: [string, string]; preview?: string }[] = [
@@ -17,6 +17,7 @@ export const THEMES: { name: ThemeName; label: string; swatch: [string, string];
   { name: 'dark', label: 'Dark', swatch: ['#1e2128', '#4c8dff'] },
   { name: 'wood', label: 'Wood', swatch: ['#faf5ec', '#9a5a2b'] },
   { name: 'navy', label: 'Navy', swatch: ['#142039', '#38bdf8'] },
+  { name: 'nordic', label: 'Nordic', swatch: ['#f3f5f8', '#3b6ef5'] },   // design #4 from design-mockups/
 ]
 
 /**
@@ -49,6 +50,7 @@ export const BOARDS: Record<Exclude<BoardName, 'theme'>, BoardStyle> = {
   blue: { label: 'Blue', light: '#dee3e6', dark: '#8ca2ad', highlight: 'rgba(155, 199, 0, 0.45)' },
   grey: { label: 'Grey', light: '#e6e6e6', dark: '#a3a7ad', highlight: 'rgba(255, 214, 79, 0.55)' },
   purple: { label: 'Purple', light: '#efeaf6', dark: '#8f7bb3', highlight: 'rgba(255, 214, 79, 0.55)' },
+  nordic: { label: 'Nordic', light: '#e9edf3', dark: '#9fb0c8', highlight: 'rgba(59, 110, 245, 0.3)' },
 }
 
 /** Piece sets: "default" = react-chessboard's own; the others are image files in public/pieces/<name>/ (see CREDITS.md). */
@@ -72,6 +74,7 @@ export const THEME_BOARD: Record<Exclude<ThemeName, 'auto'>, Exclude<BoardName, 
   dark: 'green',
   wood: 'brown',
   navy: 'blue',
+  nordic: 'nordic',
 }
 
 /**
@@ -87,6 +90,7 @@ export const THEME_SETS: { label: string; theme: ThemeName; board: Exclude<Board
   { label: 'Daylight', theme: 'sky', board: 'sky', pieces: 'chessnut' },
   { label: 'Library', theme: 'wood', board: 'wood', pieces: 'merida' },
   { label: 'Marble Hall', theme: 'dark', board: 'marble', pieces: 'maestro' },
+  { label: 'Nordic Light', theme: 'nordic', board: 'nordic', pieces: 'default' },
 ]
 
 /** Board size limits (px of the board column), for the 🎨 slider and the corner drag handle. */
@@ -123,6 +127,8 @@ export const LAYOUT_PRESETS: { label: string; description: string; look: Look }[
   { label: 'Classic', description: 'Sidebar, panel on the right', look: DEFAULT_LOOK },
   { label: 'Top bar', description: 'Menu along the top, compact spacing',
     look: { layout: 'topbar', panel: 'right', density: 'compact', corners: 'rounded', font: 'system' } },
+  { label: 'Nordic', description: 'Top bar, board on the left (pairs with the Nordic Light colours)',
+    look: { layout: 'topbar', panel: 'right', density: 'comfortable', corners: 'rounded', font: 'system' } },
   { label: 'Focus', description: 'No menu until you need it (☰)',
     look: { layout: 'focus', panel: 'right', density: 'comfortable', corners: 'round', font: 'system' } },
   { label: 'Left-handed', description: 'Moves on the left of the board',

@@ -1298,3 +1298,59 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* =====================================================================================
+   "Nordic Light" (Phase 39): design #4 from design-mockups/. Bright and airy, soft greys,
+   one blue accent; panels float on soft shadows instead of borders.
+   ===================================================================================== */
+[data-theme="nordic"] {
+  --page-bg: #f3f5f8;
+  --bg: #f3f5f8;
+  --panel: #ffffff;
+  --panel-2: #eef1f6;
+  --hover: #e4e9f1;
+  --border: #e3e7ee;
+  --text: #1b2430;
+  --muted: #7b8594;
+  --accent: #3b6ef5;
+  --accent-dark: #3b6ef5;
+  --on-accent: #ffffff;
+  --row-alt: transparent;
+  --eval-bg: #2a3442;
+  --eval-white: #ffffff;
+  --clock-run-bg: #1b2430;
+  --clock-run-fg: #ffffff;
+  --draw-bg: #8a94a3;
+
+  --win: #22a06b;
+  --loss: #e84855;
+  --draw: #8a94a3;
+  --best: #22a06b;
+  --good: #8a94a3;
+  --inaccuracy: #e0a800;
+  --mistake: #f08c00;
+  --blunder: #e84855;
+  --brilliant: #12a5a0;
+  --great: #3b6ef5;
+  --book: #a5845f;
+  --miss: #e0577f;
+  color-scheme: light;
+}
+/* Floating white cards: a soft shadow, no outline, bigger corners. */
+[data-theme="nordic"] :is(.card, .game-panel, .analysis-panel) {
+  border-color: transparent; border-radius: 16px; box-shadow: 0 10px 30px -12px rgba(27, 36, 48, 0.18);
+}
+[data-theme="nordic"] .board { border-radius: 6px; box-shadow: 0 10px 30px -12px rgba(27, 36, 48, 0.35); }
+[data-theme="nordic"] .topbar { background: #ffffff; border-color: #e3e7ee; }
+[data-theme="nordic"] .topnav a.active { background: #eef1f6; color: #1b2430; }
+[data-theme="nordic"] .brand-icon { background: #3b6ef5; }
+/* The coach's speech bubble: pale blue instead of white (white on white would vanish). */
+[data-theme="nordic"] .bubble { background: #eef3ff; box-shadow: none; }
+[data-theme="nordic"] .bubble::before { border-right-color: #eef3ff; }
+[data-theme="nordic"] .bubble .eval-chip { background: #dfe7fb; }
+[data-theme="nordic"] .panel-tab.active { border-bottom-width: 2px; }
+[data-theme="nordic"] :is(.btn, .nav-btn, .seg) { border-bottom: none; }
+[data-theme="nordic"] .nav-btn { background: #eef1f6; }
+[data-theme="nordic"] .nav-btn:hover { background: #e4e9f1; }
+[data-theme="nordic"] .move.active { background: #3b6ef5; color: #ffffff; }
+[data-theme="nordic"] .move.active span[style] { color: #ffffff !important; }
