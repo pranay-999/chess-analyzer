@@ -1122,3 +1122,6 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
   .review-layout .move-table .move-list { flex: 1; min-height: 0; max-height: none; }
   .review-layout .graph-box .eval-graph { height: 70px; }
 }
+
+/* ---------- play: looking back at earlier moves during a game ---------- */
+.back-to-game { width: 100%; justify-content: center; font-weight: 700; background: var(--accent); color: var(--on-accent); }

@@ -52,6 +52,7 @@ A full-stack app with a Spring Boot backend, PostgreSQL, Stockfish, and a chess 
 ### Play
 - **Bots** with clocks: 7 levels, from my own engine at depth 1 to full-strength Stockfish.
 - **Accounts** (or guest play): your opening repertoire and your look settings are saved with your account, so they follow you to another browser or your phone.
+- **Look back during a game**: step through earlier moves (buttons, move list or arrow keys) while the bot game goes on.
 - **Pre-moves**, drag or tap to move, your own arrows (right-drag) and marked squares (right-click), move sounds.
 - **Looks**: textured boards (Ice, Marble, Wood) drawn in code, 3 piece sets ([credits](frontend/public/pieces/CREDITS.md)), legal-move dots while dragging, and **time spent on every move** from the game's clock data.
 

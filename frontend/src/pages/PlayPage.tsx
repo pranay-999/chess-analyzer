@@ -5,6 +5,7 @@ import { api, type BotLevel, type Color, type GameStatus, type LegalMove } from 
 import { newClock, pressClock, remaining, TIME_CONTROLS, type Clock, type TimeControl } from '../clock'
 import BoardFrame from '../components/BoardFrame'
 import MoveList from '../components/MoveList'
+import NavButtons from '../components/NavButtons'
 import PlayerStrip from '../components/PlayerStrip'
 import { useTheme } from '../theme'
 import { useBoardInput } from '../boardInput'
@@ -66,9 +67,14 @@ export default function PlayPage() {
   const [now, setNow] = useState(() => Date.now())
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  // Looking back at an earlier move (‹ ⏮ or a click in the move list): which ply. null = the live position.
+  const [viewPly, setViewPly] = useState<number | null>(null)
   const { boardColors, lastMoveColor } = useTheme()
 
-  const fen = game?.moves.at(-1)?.fenAfter ?? START_FEN
+  const fen = game?.moves.at(-1)?.fenAfter ?? START_FEN   // the live position (the game goes on here)
+  const total = game?.moves.length ?? 0
+  const viewing = viewPly !== null && viewPly < total
+  const shownFen = viewing ? (viewPly === 0 ? START_FEN : game!.moves[viewPly - 1].fenAfter) : fen
   const sideToMove = sideToMoveOf(fen)
   const playing = game !== null && game.end === null
   const yourTurn = playing && sideToMove === game.you
@@ -80,10 +86,27 @@ export default function PlayPage() {
   const input = useBoardInput({
     fen,
     legal: legal && legal.fen === fen ? legal.moves : null,
-    enabled: yourTurn,
+    enabled: yourTurn && !viewing,   // moves are made on the live position only
     onMove: (move) => setGame((g) => (g ? addMove(g, move, Date.now()) : g)),
-    premoveColor: playing ? (game.you === 'WHITE' ? 'w' : 'b') : null, // move ahead while the bot thinks
+    premoveColor: playing && !viewing ? (game.you === 'WHITE' ? 'w' : 'b') : null, // move ahead while the bot thinks
   })
+
+  // ← → Home End step through the moves, during the game or after it (not while typing).
+  useEffect(() => {
+    if (!game) return
+    const last = game.moves.length
+    function onKey(event: KeyboardEvent) {
+      if (event.target instanceof HTMLInputElement) return
+      const at = viewPly ?? last
+      const to = event.key === 'ArrowLeft' ? at - 1 : event.key === 'ArrowRight' ? at + 1
+        : event.key === 'Home' ? 0 : event.key === 'End' ? last : null
+      if (to === null) return
+      event.preventDefault()
+      setViewPly(to >= last ? null : Math.max(0, to))
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [game, viewPly])
 
   // Load the bot list once.
   useEffect(() => {
@@ -150,6 +173,7 @@ export default function PlayPage() {
     const t = Date.now()
     setError(null)
     setNow(t)
+    setViewPly(null)
     setGame({ id: t, you, bot, moves: [], clocks: [], baseSeconds: timeControl.minutes === null ? null : timeControl.minutes * 60,
       clock: newClock(timeControl, t), end: null })
   }
@@ -172,7 +196,9 @@ export default function PlayPage() {
 
   // ---------- drawing ----------
   const you = game?.you ?? (colorChoice === 'BLACK' ? 'BLACK' : 'WHITE')
-  const lastMove = game?.moves.at(-1)?.uci
+  const shownPly = viewing ? viewPly : total
+  const lastMove = shownPly > 0 ? game?.moves[shownPly - 1].uci : undefined
+  const goTo = (p: number) => setViewPly(p >= total ? null : Math.max(0, p))
   const squareStyles: Record<string, CSSProperties> = lastMove
     ? { [lastMove.slice(0, 2)]: { background: lastMoveColor }, [lastMove.slice(2, 4)]: { background: lastMoveColor } }
     : {}
@@ -181,15 +207,15 @@ export default function PlayPage() {
     <div className="game-layout">
       <div className="board-column">
         <PlayerRow name={game ? `${game.bot.name} (bot)` : 'Bot'} rating={game ? `~${game.bot.approxElo}` : undefined}
-                   color={other(you)} game={game} fen={fen} sideToMove={sideToMove} now={now} thinking={botTurn} />
+                   color={other(you)} game={game} fen={shownFen} sideToMove={sideToMove} now={now} thinking={botTurn} />
         <BoardFrame flipped={you !== 'WHITE'}>
           <div className="board">
             <Chessboard options={{
               id: 'play-board',
               showNotation: false, // coordinates are drawn outside (BoardFrame)
-              position: fen,
+              position: shownFen,
               boardOrientation: you === 'WHITE' ? 'white' : 'black',
-              allowDragging: playing,
+              allowDragging: playing && !viewing,
               canDragPiece: input.canDragPiece,
               onPieceDrag: input.onPieceDrag,           // dots on the legal squares while dragging
               onPieceDragCancel: input.onPieceDragCancel,
@@ -203,7 +229,7 @@ export default function PlayPage() {
             }} />
           </div>
         </BoardFrame>
-        <PlayerRow name="You" color={you} game={game} fen={fen} sideToMove={sideToMove} now={now} thinking={false} />
+        <PlayerRow name="You" color={you} game={game} fen={shownFen} sideToMove={sideToMove} now={now} thinking={false} />
       </div>
 
       <aside className="side-column">
@@ -264,9 +290,18 @@ export default function PlayPage() {
               )}
               {game.moves.length > 0
                 ? <MoveList moves={game.moves.map((m, i) => ({ ...m, ply: i + 1 }))} evals={new Map()}
-                            currentPly={game.moves.length} onSelect={() => {}} />
+                            currentPly={shownPly} onSelect={goTo} />
                 : <span className="muted small">No moves yet.</span>}
+              {viewing && (
+                <button className="btn back-to-game" onClick={() => setViewPly(null)}>
+                  {yourTurn ? '⚠ Your move! Back to the game ⏭' : 'Back to the game ⏭'}
+                </button>
+              )}
             </div>
+            {game.moves.length > 0 && (
+              <NavButtons onFirst={() => goTo(0)} onPrev={() => goTo(shownPly - 1)} onNext={() => goTo(shownPly + 1)}
+                          onLast={() => setViewPly(null)} />
+            )}
             {playing && (
               <div className="panel-actions">
                 <button className="btn" onClick={resign}>⚑ Resign</button>
