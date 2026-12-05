@@ -327,12 +327,20 @@ export default function GamePage() {
 
   const strip = (color: Color) => {
     const accuracy = analysis?.status === 'DONE' ? (color === 'WHITE' ? analysis.accuracyWhite : analysis.accuracyBlack) : null
+    const gameRating = analysis?.status === 'DONE' ? (color === 'WHITE' ? analysis.ratingWhite : analysis.ratingBlack) : null
     return (
       <PlayerStrip color={color} fen={fen} startFen={startFen}
                    name={color === 'WHITE' ? summary.white : summary.black}
                    rating={color === 'WHITE' ? summary.whiteRating : summary.blackRating}
                    tags={color === summary.playerColor && <span className="tag you">you</span>}
-                   right={accuracy !== null && <span className="accuracy" title="Accuracy">{accuracy.toFixed(1)}%</span>} />
+                   right={accuracy !== null && (
+                     <span className="strip-scores">
+                       {gameRating != null && (
+                         <span className="game-rating" title="Estimated strength of this player's play in this game">plays like ~{gameRating}</span>
+                       )}
+                       <span className="accuracy" title="Accuracy">{accuracy.toFixed(1)}%</span>
+                     </span>
+                   )} />
     )
   }
 
@@ -608,6 +616,11 @@ function AnalysisCard({ analysis, running, starting, engine, setEngine, depth, s
             <td><strong>{analysis.accuracyWhite?.toFixed(1) ?? '–'}%</strong></td>
             <td><strong>{analysis.accuracyBlack?.toFixed(1) ?? '–'}%</strong></td>
           </tr>
+          <tr className="game-rating-row" title="Estimated from each side's average centipawn loss in this game (see How are moves rated?)">
+            <td>Game rating</td>
+            <td><span className="rating-box">{analysis.ratingWhite ?? '–'}</span></td>
+            <td><span className="rating-box">{analysis.ratingBlack ?? '–'}</span></td>
+          </tr>
           {/* Accuracy per phase of the game (see report.ts for where each phase starts). */}
           {PHASES.map((phase) => {
             const white = phaseAccuracy(moves, analysis.moves, startFen, 'WHITE', phase)
@@ -646,6 +659,11 @@ function AnalysisCard({ analysis, running, starting, engine, setEngine, depth, s
           <li><strong>Good / Inaccuracy / Mistake / Blunder</strong>: how much of your winning chance the move cost:
             under 10% / 10–20% / 20–30% / 30% or more.</li>
         </ul>
+        <p className="muted small">
+          <strong>Game rating</strong>: roughly how strong the play in <em>this</em> game was, from each side's average
+          centipawn loss (rating ≈ 3100 × e<sup>−0.01 × ACPL</sup>, one move counts at most 5 pawns). An estimate of one
+          game, not a real rating: it doesn't know the opponent or the clock.
+        </p>
         <span className="muted small">Brilliant and Great need Stockfish (it also reports its second-best move).
           Games analysed before this feature: click Re-analyse.</span>
       </details>

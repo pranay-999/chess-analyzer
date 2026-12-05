@@ -35,7 +35,7 @@ A full-stack app with a Spring Boot backend, PostgreSQL, Stockfish, and a chess 
 - **Every move labelled**: Book, Brilliant !!, Great !, Best, Good, Inaccuracy ?!, Mistake ?, Miss ✗, Blunder ??, with a sentence explaining *why* and the better move.
 - **Coach-style review**: the label on the board itself, label-coloured squares, an evaluation bar and a clickable evaluation graph.
 - **Retry** any miss, mistake or blunder; Stockfish judges your new try.
-- **Report**: accuracy overall and per phase (opening / middlegame / endgame), plus the 3 key moments of the game.
+- **Report**: accuracy overall and per phase (opening / middlegame / endgame), an estimated **game rating** for each side ("played like ~1550"), plus the 3 key moments of the game.
 - **Stockfish's top 3 lines** with full continuations; click any move to explore it.
 - **Two engines**: Stockfish over the UCI protocol, and **my own engine** (negamax, alpha-beta, quiescence search, move ordering, piece-square tables).
 

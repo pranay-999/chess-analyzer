@@ -72,6 +72,8 @@ export interface Analysis {
   totalPlies: number
   accuracyWhite: number | null
   accuracyBlack: number | null
+  ratingWhite: number | null // estimated strength of White's play in this game (GameRating.java); null = too few moves
+  ratingBlack: number | null
   error: string | null
   moves: MoveEval[]
 }

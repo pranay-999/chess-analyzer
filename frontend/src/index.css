@@ -1009,3 +1009,10 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
   :root[data-nav="collapsed"] .topnav a { justify-content: center; padding: 10px 0; }
   :root[data-nav="collapsed"] .picker-menu { left: 74px; }
 }
+
+/* ---------- estimated game rating ---------- */
+.strip-scores { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.strip-scores .accuracy { margin-left: 0; }
+.game-rating { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--panel-2); border-radius: 6px; padding: 3px 8px; white-space: nowrap; }
+.rating-box { display: inline-block; min-width: 64px; padding: 4px 10px; border-radius: 6px; font-weight: 800; font-size: 16px; background: var(--clock-run-bg); color: var(--clock-run-fg); font-variant-numeric: tabular-nums; }
+.game-rating-row td { padding-top: 8px; padding-bottom: 8px; }
