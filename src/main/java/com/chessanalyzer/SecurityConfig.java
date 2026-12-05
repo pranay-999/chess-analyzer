@@ -30,7 +30,7 @@ import org.springframework.security.web.authentication.logout.HttpStatusReturnin
  *   that: the server puts a token in a readable XSRF-TOKEN cookie, and our own
  *   JavaScript must copy it into an X-XSRF-TOKEN header on every POST. Other sites
  *   can't read our cookies, so they can't forge the header.
- * - Access rules: analysis tools stay public; your opening repertoire and saved settings need a login (or guest).
+ * - Access rules: analysis tools stay public; your repertoire, settings, saved analyses and collections need a login.
  */
 @Configuration
 public class SecurityConfig {
@@ -40,7 +40,7 @@ public class SecurityConfig {
         http
                 .csrf(csrf -> csrf.spa())
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/repertoire/**", "/api/auth/settings").authenticated()
+                        .requestMatchers("/api/repertoire/**", "/api/auth/settings", "/api/saved-analyses/**", "/api/collections/**").authenticated()
                         .anyRequest().permitAll())
                 // An API should answer 401, not redirect to an HTML login page.
                 .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))

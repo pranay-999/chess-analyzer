@@ -12,7 +12,7 @@ A full-stack app with a Spring Boot backend, PostgreSQL, Stockfish, and a chess 
 ![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-174-brightgreen)
+![Tests](https://img.shields.io/badge/tests-181-brightgreen)
 
 <!-- Live demo: add the badge here once it's deployed on Render, e.g.
 [![Live demo](https://img.shields.io/badge/Live%20demo-open-success?style=for-the-badge)](https://YOUR-APP.onrender.com) -->
@@ -53,7 +53,8 @@ A full-stack app with a Spring Boot backend, PostgreSQL, Stockfish, and a chess 
 - **Looks**: textured boards (Ice, Marble, Wood) drawn in code, 3 piece sets ([credits](frontend/public/pieces/CREDITS.md)), legal-move dots while dragging, and **time spent on every move** from the game's clock data.
 
 ### Everywhere
-- **Free analysis board**: play moves for both sides, with engine lines, the opening name and the games database.
+- **Analysis board** with an evaluation bar and a menu: paste & load, **set up any position** (board editor), **game search**
+  over every stored game, **game collections** and **saved analyses** (with an account), and "load previous".
 - **Phone-ready web app** (PWA): on Android it appears in the Chess.com app's *Share* menu; on iPhone, a one-tap *Paste*.
 - **Browser extension** (`extension/`): an *Analyse* button on Chess.com and Lichess game pages.
 - **Fair play**: only finished games can be imported, and the server checks this with each site.
@@ -117,7 +118,7 @@ flowchart LR
         SVC --> CORE["Chess core + opening book<br/>(plain Java)"]
     end
 
-    REPO --> DB[("PostgreSQL<br/>Flyway V1–V10")]
+    REPO --> DB[("PostgreSQL<br/>Flyway V1–V11")]
     JDBC --> DB
     SVC -- RestClient --> EXT["Chess.com, Lichess<br/>public APIs"]
     ENG --> SF["Stockfish process<br/>(UCI over stdin/stdout)"]
@@ -180,7 +181,7 @@ Errors use the standard `application/problem+json` format (RFC 9457).
 ## Testing
 
 ```bash
-mvn test        # 174 tests; needs Docker running (Testcontainers)
+mvn test        # 181 tests; needs Docker running (Testcontainers)
 ```
 
 - **Perft tests**: move generation matches published node counts exactly (also checked once by hand on 463 real Chess.com games, 40,964 moves).

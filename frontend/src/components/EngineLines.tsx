@@ -16,9 +16,10 @@ function loadOn(): boolean {
   }
 }
 
-export default function EngineLines({ fen, onPlay }: {
+export default function EngineLines({ fen, onPlay, onBest }: {
   fen: string
   onPlay: (uci: string[]) => void // the line's moves up to (and including) the clicked one
+  onBest?: (fen: string, best: EngineLine | null) => void // the top line, e.g. for an evaluation bar
 }) {
   const [on, setOn] = useState(loadOn)
   const { showArrows, setShowArrows } = useTheme()
@@ -31,14 +32,14 @@ export default function EngineLines({ fen, onPlay }: {
     // Wait a moment first: stepping quickly through moves shouldn't start a search for every position.
     const timer = setTimeout(() => {
       api.engineLines(fen, DEPTH, 3)
-        .then((lines) => { if (!cancelled) { setResult({ fen, lines }); setFailed(null) } })
+        .then((lines) => { if (!cancelled) { setResult({ fen, lines }); setFailed(null); onBest?.(fen, lines[0] ?? null) } })
         .catch((e: Error) => !cancelled && setFailed(e.message))
     }, 250)
     return () => {
       cancelled = true
       clearTimeout(timer)
     }
-  }, [fen, on])
+  }, [fen, on]) // eslint-disable-line react-hooks/exhaustive-deps -- onBest is a callback, not a reason to search again
 
   function toggle() {
     const next = !on

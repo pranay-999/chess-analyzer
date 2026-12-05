@@ -5,6 +5,7 @@ import {
   api, type Analysis, type Color, type EngineName, type GameDetail, type LegalMove, type MoveEval, type MoveView, type PositionEval,
 } from '../api'
 import { CLASSIFICATION, explain, formatEval, moverOf, whiteWinPercent } from '../chess'
+import AddToCollection from '../components/analysis/AddToCollection'
 import BoardFrame from '../components/BoardFrame'
 import ClassIcon from '../components/ClassIcon'
 import EngineLines from '../components/EngineLines'
@@ -447,6 +448,7 @@ export default function GamePage() {
                 </div>
               </div>
             )}
+            {tab === 'info' && <AddToCollection gameId={summary.id} />}
           </div>
 
           <span className="ply-counter muted small">

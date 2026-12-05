@@ -1,17 +1,19 @@
 // Explore openings: search by name, or click your way through the tree of book moves.
 // The board follows a "path" of moves from the start; you can also drag any legal move
-// to see whether it's still theory.
+// to see whether it's still theory. The Analysis board uses the same component with a
+// custom start position, its own side panel (the menu) and a Save button.
 
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { Chessboard } from 'react-chessboard'
 import { Link } from 'react-router'
-import { api, type Color, type LegalMove, type OpeningLine, type OpeningPosition } from '../../api'
+import { api, type Color, type EngineLine, type LegalMove, type OpeningLine, type OpeningPosition } from '../../api'
 import { useAuth } from '../../auth'
 import { useBoardInput } from '../../boardInput'
-import { numberedMoves } from '../../chess'
+import { formatScore, numberedMoves } from '../../chess'
 import { useTheme } from '../../theme'
 import BoardFrame from '../BoardFrame'
 import EngineLines from '../EngineLines'
+import EvalBar from '../EvalBar'
 import NavButtons from '../NavButtons'
 import MoveStatsPanel from './MoveStatsPanel'
 
@@ -27,8 +29,20 @@ export interface PathMove {
 /** Arrow colours for the book moves: the main one strongest. */
 const ARROWS = ['rgba(46, 157, 79, 0.9)', 'rgba(46, 157, 79, 0.55)', 'rgba(46, 157, 79, 0.35)']
 
-export default function OpeningExplorer({ initialPath, onPractise, onSaved }: {
+/** White's winning chance (0-100) for an engine line, for the evaluation bar (same formula as MoveAnalyzer). */
+function whitePercent(line: EngineLine): number {
+  if (line.mate !== null) return line.mate > 0 ? 100 : 0
+  const cp = Math.max(-1000, Math.min(1000, line.cp ?? 0))
+  return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1)
+}
+
+export default function OpeningExplorer({ initialPath, startFen = START_FEN, side, onMenu, onSave, onPathChange, onPractise, onSaved }: {
   initialPath: PathMove[]
+  startFen?: string       // a set-up position instead of the normal start
+  side?: ReactNode        // shown instead of the explorer panel (the Analysis board's menu)
+  onMenu?: () => void     // adds a "☰ Menu" button to the panel
+  onSave?: (startFen: string, uci: string[]) => void // adds a "Save" button
+  onPathChange?: (startFen: string, uci: string[]) => void // every change (the Analysis board remembers it)
   onPractise?: (san: string[], color: Color, name: string | null) => void // absent = no practice buttons
   onSaved?: () => void // a line was added to the repertoire (so the page reloads its list)
 }) {
@@ -42,9 +56,31 @@ export default function OpeningExplorer({ initialPath, onPractise, onSaved }: {
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<OpeningLine[]>([])
   const [message, setMessage] = useState<string | null>(null)
+  const [best, setBest] = useState<{ fen: string; line: EngineLine | null } | null>(null)
 
-  const fen = index === 0 ? START_FEN : path[index - 1].fenAfter
+  const fen = index === 0 ? startFen : path[index - 1].fenAfter
   const san = path.slice(0, index).map((m) => m.san)
+  const fromStart = startFen === START_FEN   // opening search and the repertoire only make sense from the normal start
+  const uciPath = path.slice(0, index).map((m) => m.uci).join(' ')
+
+  // With the menu showing, the engine panel isn't there to feed the evaluation bar: ask for one quick line.
+  const hasSide = side !== undefined
+  useEffect(() => {
+    if (!hasSide) return
+    let cancelled = false
+    const timer = setTimeout(() => {
+      api.engineLines(fen, 12, 1).then((lines) => !cancelled && setBest({ fen, line: lines[0] ?? null })).catch(() => {})
+    }, 250)
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
+  }, [fen, hasSide])
+
+  // Tell the page about every change (the Analysis board keeps it for "Load Previous").
+  useEffect(() => {
+    onPathChange?.(startFen, uciPath ? uciPath.split(' ') : [])
+  }, [startFen, uciPath]) // eslint-disable-line react-hooks/exhaustive-deps -- a callback, not a reason to re-run
 
   // The opening name and the book moves for the position on the board.
   useEffect(() => {
@@ -126,10 +162,17 @@ export default function OpeningExplorer({ initialPath, onPractise, onSaved }: {
     <div className="game-layout">
       <div className="board-column">
         <div className="opening-name">
-          <strong>{info?.name ?? 'Starting position'}</strong>
-          {info?.eco && <span className="tag plain">{info.eco}</span>}
+          {/* Before any move there's no opening yet (the book's first line merely passes through here). */}
+          <strong>{index === 0 ? (fromStart ? 'Starting position' : 'Set-up position') : info?.name ?? 'Out of the opening list'}</strong>
+          {index > 0 && info?.eco && <span className="tag plain">{info.eco}</span>}
           {info && !info.inBook && <span className="tag out-of-book">Out of book</span>}
         </div>
+        <div className="board-wrap">
+        {/* The evaluation bar keeps its last value while Stockfish thinks about the new position. */}
+        {best?.line && (
+          <EvalBar whitePercent={whitePercent(best.line)} flipped={flipped}
+                   label={best.line.mate !== null ? formatScore(null, best.line.mate) : ((best.line.cp ?? 0) / 100).toFixed(1).replace(/^(\d)/, '+$1')} />
+        )}
         <BoardFrame flipped={flipped}>
           <div className="board">
             <Chessboard options={{
@@ -151,22 +194,32 @@ export default function OpeningExplorer({ initialPath, onPractise, onSaved }: {
             }} />
           </div>
         </BoardFrame>
+        </div>
         <p className="hint muted small">
           {showArrows ? 'Green arrows = the book moves here (darkest = most played). ' : ''}Drag any move to try your own.
         </p>
         <MoveStatsPanel fen={fen} legal={legal && legal.fen === fen ? legal.moves : null} onPlay={play} />
       </div>
 
+      {side ? <aside className="side-column">{side}</aside> : (
       <aside className="side-column">
         <div className="game-panel">
           <div className="panel-body">
-            <EngineLines fen={fen} onPlay={(uci) => void playLine(uci)} />
+            {(onMenu || onSave) && (
+              <div className="row-buttons panel-toolbar">
+                {onMenu && <button className="btn" onClick={onMenu}>☰ Analysis menu</button>}
+                {onSave && <button className="btn primary" onClick={() => onSave(startFen, uciPath ? uciPath.split(' ') : [])}>💾 Save analysis</button>}
+              </div>
+            )}
+            <EngineLines fen={fen} onPlay={(uci) => void playLine(uci)} onBest={(f, line) => setBest({ fen: f, line })} />
 
+            {fromStart && (
             <label className="opening-search">
               <span className="muted small">Find an opening by name or ECO code</span>
               <input id="opening-search" type="search" value={query} placeholder="e.g. Sicilian Najdorf, Italian, B90"
                      onChange={(e) => { setQuery(e.target.value); if (e.target.value.trim().length < 2) setResults([]) }} />
             </label>
+            )}
             {results.length > 0 && (
               <ul className="opening-results">
                 {results.map((l) => (
@@ -210,7 +263,7 @@ export default function OpeningExplorer({ initialPath, onPractise, onSaved }: {
               )}
             </div>
 
-            {index > 0 && (
+            {index > 0 && fromStart && (
               <div className="opening-actions">
                 <span className="muted small">Learn this line ({index} {index === 1 ? 'move' : 'moves'})</span>
                 {onPractise && (
@@ -236,6 +289,7 @@ export default function OpeningExplorer({ initialPath, onPractise, onSaved }: {
                       extra={<button className="nav-btn" onClick={() => setFlipped((f) => !f)} title="Flip board" aria-label="Flip board">⇅</button>} />
         </div>
       </aside>
+      )}
     </div>
   )
 }

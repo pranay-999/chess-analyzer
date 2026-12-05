@@ -2,6 +2,7 @@ package com.chessanalyzer.web;
 
 import com.chessanalyzer.chess.Color;
 import com.chessanalyzer.game.GameDetail;
+import com.chessanalyzer.game.GameSearchService;
 import com.chessanalyzer.game.GameService;
 import com.chessanalyzer.game.GameSummary;
 import com.chessanalyzer.game.PageResponse;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
+import java.time.LocalDate;
 
 @RestController
 @RequestMapping("/api")
@@ -23,8 +25,10 @@ public class GameController {
 
     private final GameService gameService;
     private final PastedGameService pastedGames;
+    private final GameSearchService search;
 
-    public GameController(GameService gameService, PastedGameService pastedGames) {
+    public GameController(GameService gameService, PastedGameService pastedGames, GameSearchService search) {
+        this.search = search;
         this.gameService = gameService;
         this.pastedGames = pastedGames;
     }
@@ -53,6 +57,22 @@ public class GameController {
     }
 
     /** GET /api/games/42 — one game with every move and position. */
+    /**
+     * GET /api/games/search?player=edward_nova&color=BLACK&opening=sicilian&result=0-1&timeClass=rapid&from=2026-01-01&to=2026-12-31&page=0
+     * Every parameter is optional.
+     */
+    @GetMapping("/games/search")
+    public PageResponse<GameSummary> search(@RequestParam(required = false) String player,
+                                            @RequestParam(required = false) Color color,
+                                            @RequestParam(required = false) String opening,
+                                            @RequestParam(required = false) String result,
+                                            @RequestParam(required = false) String timeClass,
+                                            @RequestParam(required = false) LocalDate from,
+                                            @RequestParam(required = false) LocalDate to,
+                                            @RequestParam(defaultValue = "0") int page) {
+        return search.search(new GameSearchService.Filters(player, color, opening, result, timeClass, from, to), page);
+    }
+
     @GetMapping("/games/{id}")
     public GameDetail getGame(@PathVariable long id) {
         return gameService.getGame(id);

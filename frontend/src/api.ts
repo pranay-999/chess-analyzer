@@ -337,6 +337,31 @@ export interface SavedSettings {
   arrows?: boolean
 }
 
+export interface SavedAnalysis {
+  id: number
+  name: string
+  startFen: string
+  moves: string[] // UCI, from startFen
+  createdAt: string
+}
+
+export interface GameCollection {
+  id: number
+  name: string
+  games: number
+  createdAt: string
+}
+
+export interface GameSearchFilters {
+  player?: string
+  color?: '' | 'WHITE' | 'BLACK'
+  opening?: string
+  result?: '' | '1-0' | '0-1' | '1/2-1/2'
+  timeClass?: string
+  from?: string // YYYY-MM-DD
+  to?: string
+}
+
 const json = (body: unknown): RequestInit => ({
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
@@ -411,6 +436,25 @@ export const api = {
   loadSettings: () => request<SavedSettings>('/api/auth/settings'),
   saveSettings: (settings: SavedSettings) =>
     request<void>('/api/auth/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(settings) }),
+
+  // ---- your library: saved analyses, collections (a real account is needed) ----
+  savedAnalyses: () => request<SavedAnalysis[]>('/api/saved-analyses'),
+  saveAnalysis: (name: string, startFen: string, moves: string[]) =>
+    request<SavedAnalysis>('/api/saved-analyses', json({ name, startFen, moves })),
+  deleteAnalysis: (id: number) => request<void>(`/api/saved-analyses/${id}`, { method: 'DELETE' }),
+  collections: () => request<GameCollection[]>('/api/collections'),
+  createCollection: (name: string) => request<GameCollection>('/api/collections', json({ name })),
+  deleteCollection: (id: number) => request<void>(`/api/collections/${id}`, { method: 'DELETE' }),
+  collectionGames: (id: number) => request<GameSummary[]>(`/api/collections/${id}/games`),
+  addToCollection: (id: number, gameId: number) => request<GameCollection>(`/api/collections/${id}/games/${gameId}`, { method: 'POST' }),
+  removeFromCollection: (id: number, gameId: number) =>
+    request<GameCollection>(`/api/collections/${id}/games/${gameId}`, { method: 'DELETE' }),
+  /** Every game stored in the app; all filters optional. */
+  searchGames: (f: GameSearchFilters, page = 0) => {
+    const q = new URLSearchParams({ page: String(page) })
+    for (const [k, v] of Object.entries(f)) if (v) q.set(k, v)
+    return request<Page<GameSummary>>(`/api/games/search?${q}`)
+  },
 
   // ---- openings: explore, practise, your repertoire ----
   searchOpenings: (q: string, limit = 30) =>

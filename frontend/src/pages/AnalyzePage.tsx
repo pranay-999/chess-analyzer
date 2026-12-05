@@ -1,133 +1,122 @@
+// "/analyze": a free analysis board, with a start menu like the big sites'.
+//   board + evaluation bar + engine lines + games database   (OpeningExplorer)
+//   menu: paste & load · Set Up Position · New Analysis · Game Collections · Game Search ·
+//         Explore · Saved Analysis · Load previous
+// Saving analyses and keeping collections need a real account (see AccountNeeded).
+
 import { useState } from 'react'
-import { useLocation, useNavigate } from 'react-router'
-import { api, type Color } from '../api'
-import OpeningExplorer from '../components/openings/OpeningExplorer'
+import { useNavigate } from 'react-router'
+import { api, type SavedAnalysis } from '../api'
+import AnalysisMenu, { type MenuChoice } from '../components/analysis/AnalysisMenu'
+import CollectionsPanel from '../components/analysis/CollectionsPanel'
+import GameSearchPanel from '../components/analysis/GameSearchPanel'
+import PositionEditor from '../components/analysis/PositionEditor'
+import SavedAnalysesPanel from '../components/analysis/SavedAnalysesPanel'
+import OpeningExplorer, { type PathMove } from '../components/openings/OpeningExplorer'
 import { savedChessUsername } from '../prefs'
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
+const LAST_KEY = 'analysis.last'   // "Load previous": the last board, in this browser
 
-const EXAMPLES = [
-  { label: "Fool's mate (PGN)", text: '[White "Me"]\n[Black "Friend"]\n[Result "0-1"]\n\n1. f3 e5 2. g4 Qh4# 0-1' },
-  { label: 'Mate in 1 (FEN)', text: '6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1' },
-]
+type View = 'menu' | 'board' | 'setup' | 'save' | 'saved' | 'collections' | 'search'
+type BoardState = { startFen: string; moves: string[] }
 
-/** Roughly the same rules as PastedGameService on the server, just to show a hint while typing. */
-function detect(text: string): 'FEN' | 'PGN' | 'game link' | null {
-  const trimmed = text.trim()
-  if (!trimmed) return null
-  if (!trimmed.includes('[') && /chess\.com\/|lichess\.org\//.test(trimmed)) return 'game link'
-  const firstField = trimmed.split(/\s+/)[0]
-  return !trimmed.includes('[') && (firstField.match(/\//g) ?? []).length === 7 ? 'FEN' : 'PGN'
+function loadLast(): BoardState | null {
+  try {
+    const raw = localStorage.getItem(LAST_KEY)
+    return raw ? (JSON.parse(raw) as BoardState) : null
+  } catch {
+    return null
+  }
 }
 
-/**
- * "/analyze" — paste a PGN (whole game), a FEN (one position) or a Chess.com / Lichess
- * game link. The server stores it as a game, and we open the normal game page, so
- * replay, Stockfish analysis and drag-to-explore all work on it.
- */
+/** A FEN has 8 ranks separated by slashes in its first field (PGNs and links don't). */
+function looksLikeFen(text: string): boolean {
+  const t = text.trim()
+  return !t.includes('[') && (t.split(/\s+/)[0].match(/\//g) ?? []).length === 7
+}
+
 export default function AnalyzePage() {
   const navigate = useNavigate()
-  const location = useLocation()
-  // Arriving from /import after an error? Start with that text so it can be fixed.
-  const [text, setText] = useState<string>((location.state as { text?: string } | null)?.text ?? '')
-  const [color, setColor] = useState<Color>('WHITE')
-  const [error, setError] = useState<string | null>(null)
+  const [board, setBoard] = useState<{ key: number; startFen: string; path: PathMove[] }>({ key: 0, startFen: START_FEN, path: [] })
+  const [view, setView] = useState<View>('menu')
   const [busy, setBusy] = useState(false)
-  const kind = detect(text)
+  const [error, setError] = useState<string | null>(null)
+  const [previous] = useState(loadLast)          // what "Load previous" restores (read once, at page load)
+  const [toSave, setToSave] = useState<BoardState | null>(null)   // the board you pressed Save on
 
-  /** iPhone path: in the Chess.com app tap Share → Copy PGN (or Copy link), then this one button. */
-  async function pasteAndOpen() {
-    setError(null)
-    try {
-      const clip = await navigator.clipboard.readText() // the browser asks permission the first time
-      if (!clip.trim()) {
-        setError('The clipboard is empty. Copy a PGN or a game link first.')
-        return
-      }
-      setText(clip)
-      await open(clip)
-    } catch {
-      setError('Couldn\'t read the clipboard. Long-press the box above and choose Paste instead.')
-    }
+  /** Opens a position (and moves from it) on the board. The server replays the moves to get every position. */
+  async function openBoard(startFen: string, moves: string[]) {
+    const path = moves.length ? (await api.playMoves(startFen, moves)).map((m) => ({ san: m.san, uci: m.uci, fenAfter: m.fenAfter })) : []
+    setBoard({ key: Date.now(), startFen, path })   // a new key = a fresh board
+    setView('board')
   }
 
-  async function open(value: string) {
+  /** Every change on the board: remember it for "Load previous"; playing a move closes the menu. */
+  function onPathChange(startFen: string, moves: string[]) {
+    if (moves.length > 0 || startFen !== START_FEN) {
+      try {
+        localStorage.setItem(LAST_KEY, JSON.stringify({ startFen, moves }))
+      } catch {
+        // not remembered: fine
+      }
+    }
+    if (moves.length > 0) setView((v) => (v === 'menu' ? 'board' : v))
+  }
+
+  /** "Load": a FEN opens here; a PGN or game link is imported and opens in the game review. */
+  async function load(text: string) {
     setBusy(true)
     setError(null)
     try {
-      const game = await api.importGame(value, color, savedChessUsername())
-      navigate(`/games/${game.id}`)
+      if (looksLikeFen(text)) {
+        await api.legalMoves(text.trim())   // the server checks the position
+        await openBoard(text.trim(), [])
+      } else {
+        const game = await api.importGame(text, 'WHITE', savedChessUsername())
+        navigate(`/games/${game.id}`)
+      }
     } catch (e) {
-      setError((e as Error).message) // e.g. "Illegal move 'Ke3' in position …"
+      setError((e as Error).message)
     } finally {
       setBusy(false)
     }
   }
 
+  function choose(choice: MenuChoice) {
+    setError(null)
+    if (choice === 'new') void openBoard(START_FEN, [])
+    else if (choice === 'explore') navigate('/openings')
+    else setView(choice)
+  }
+
+  if (view === 'setup') {
+    return (
+      <div className="analyze-page">
+        <h1>Analysis board</h1>
+        <PositionEditor onAnalyse={(fen) => void openBoard(fen, [])} onCancel={() => setView('menu')} />
+      </div>
+    )
+  }
+
+  const back = () => setView('menu')
+  const side =
+    view === 'menu' ? (
+      <AnalysisMenu busy={busy} error={error} onLoad={(t) => void load(t)} onChoose={choose}
+                    onLoadPrevious={previous ? () => void openBoard(previous.startFen, previous.moves) : undefined} />
+    ) : view === 'save' || view === 'saved' ? (
+      <SavedAnalysesPanel toSave={view === 'save' ? toSave : null} onBack={back}
+                          onOpen={(a: SavedAnalysis) => void openBoard(a.startFen, a.moves)} />
+    ) : view === 'collections' ? <CollectionsPanel onBack={back} />
+      : view === 'search' ? <GameSearchPanel onBack={back} />
+        : undefined   // 'board': the normal engine / moves panel
+
   return (
     <div className="analyze-page">
       <h1>Analysis board</h1>
-      {/* A free board: play moves for both sides; engine lines, opening name and the games database follow. */}
-      <OpeningExplorer initialPath={[]} />
-
-      <section className="card">
-        <h2>Load a game or position</h2>
-        <p className="muted">
-          Paste a <strong>PGN</strong> (a whole game), a <strong>FEN</strong> (one position), or a{' '}
-          <strong>Chess.com / Lichess game link</strong>. It opens on the board, where you can run Stockfish and
-          drag pieces to explore. Only finished games can be imported (fair-play rules).
-        </p>
-
-        <button className="btn primary paste-btn" onClick={pasteAndOpen} disabled={busy}>
-          📋 Paste from clipboard &amp; open
-        </button>
-
-        <textarea
-          className="paste-box"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder={'https://www.chess.com/game/live/123456789\n\nor a PGN:  1. e4 e5 2. Nf3 Nc6 …\n\nor a FEN:  rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1'}
-          rows={9}
-          spellCheck={false}
-          aria-label="PGN, FEN or game link"
-        />
-
-        <div className="paste-actions">
-          <div className="segmented" role="radiogroup" aria-label="Your side">
-            <span className="muted small">I played</span>
-            {(['WHITE', 'BLACK'] as Color[]).map((c) => (
-              <button key={c} role="radio" aria-checked={color === c}
-                      className={`seg ${color === c ? 'active' : ''}`} onClick={() => setColor(c)}>
-                {c === 'WHITE' ? 'White' : 'Black'}
-              </button>
-            ))}
-          </div>
-          {kind && <span className="tag plain">Looks like a {kind}</span>}
-          <span className="spacer" />
-          <button className="btn" onClick={() => open(START_FEN)} disabled={busy}>Empty board</button>
-          <button className="btn primary" onClick={() => open(text)} disabled={busy || !kind}>
-            {busy ? <span className="spinner" /> : null} Open on board
-          </button>
-        </div>
-
-        {error && <p className="error">{error}</p>}
-
-        <p className="muted small examples">
-          Try an example:{' '}
-          {EXAMPLES.map((ex) => (
-            <button key={ex.label} className="link-btn" onClick={() => setText(ex.text)}>{ex.label}</button>
-          ))}
-        </p>
-
-        <details className="phone-help">
-          <summary>Using the Chess.com or Lichess phone app?</summary>
-          <p><strong>Android:</strong> open this site in Chrome → menu ⋮ → <em>Install app</em>. Then, after a game,
-            tap <em>Share</em> in the Chess.com app and pick <strong>Chess Analyzer</strong>: the analysis opens directly.</p>
-          <p><strong>iPhone:</strong> in the Chess.com app tap <em>Share → Copy PGN</em> (or copy the game link), come
-            here and tap <strong>📋 Paste from clipboard</strong>. Tip: Safari → Share → <em>Add to Home Screen</em> makes
-            this one tap from your home screen.</p>
-        </details>
-      </section>
+      <OpeningExplorer key={board.key} initialPath={board.path} startFen={board.startFen} side={side}
+                       onMenu={() => setView('menu')} onPathChange={onPathChange}
+                       onSave={(startFen, moves) => { setToSave({ startFen, moves }); setView('save') }} />
     </div>
   )
 }

@@ -3,6 +3,7 @@ package com.chessanalyzer.web;
 import com.chessanalyzer.analysis.AnalysisNotFoundException;
 import com.chessanalyzer.chesscom.PlayerNotFoundException;
 import com.chessanalyzer.game.GameNotFoundException;
+import com.chessanalyzer.library.AccountRequiredException;
 import com.chessanalyzer.lichess.LichessExplorerClient;
 import com.chessanalyzer.user.UsernameTakenException;
 import org.springframework.security.core.AuthenticationException;
@@ -28,6 +29,12 @@ public class ApiExceptionHandler {
     @ExceptionHandler({GameNotFoundException.class, PlayerNotFoundException.class, AnalysisNotFoundException.class})
     public ProblemDetail notFound(RuntimeException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
+    }
+
+    /** Saving analyses or collections as a guest (or not logged in): 403 with "create an account". */
+    @ExceptionHandler(AccountRequiredException.class)
+    public ProblemDetail accountRequired(AccountRequiredException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, e.getMessage());
     }
 
     /** Wrong username or password. */

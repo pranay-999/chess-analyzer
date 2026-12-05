@@ -4,6 +4,7 @@ import com.chessanalyzer.chess.Board;
 import com.chessanalyzer.chess.Color;
 import com.chessanalyzer.game.GameDetail;
 import com.chessanalyzer.game.GameNotFoundException;
+import com.chessanalyzer.game.GameSearchService;
 import com.chessanalyzer.game.GameService;
 import com.chessanalyzer.game.GameSource;
 import com.chessanalyzer.game.PastedGameService;
@@ -38,7 +39,7 @@ class GameControllerTest {
 
     @BeforeEach
     void setUp() {
-        mvc = MockMvcBuilders.standaloneSetup(new GameController(gameService, mock(PastedGameService.class)))
+        mvc = MockMvcBuilders.standaloneSetup(new GameController(gameService, mock(PastedGameService.class), mock(GameSearchService.class)))
                 .setControllerAdvice(new ApiExceptionHandler())
                 .build();
     }
