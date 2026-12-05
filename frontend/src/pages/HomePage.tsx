@@ -25,6 +25,20 @@ export default function HomePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on mount only
   }, [])
 
+  // Opening this page checks Chess.com for games you've played since (at most every 5 minutes per player).
+  useEffect(() => {
+    const name = input.trim()
+    if (!name) return
+    let last = 0
+    try {
+      last = Number(localStorage.getItem(`autoSync.${name.toLowerCase()}`)) || 0
+    } catch {
+      // can't tell: sync
+    }
+    if (Date.now() - last > 5 * 60_000) void sync(true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on mount only
+  }, [])
+
   // Load the list whenever the user, page or reloadKey changes.
   useEffect(() => {
     if (!user) return
@@ -47,16 +61,27 @@ export default function HomePage() {
     setParams({ user: name, page: '0' })
   }
 
-  async function sync() {
+  async function sync(auto = false) {
     const name = input.trim()
     if (!name) return
     saveUser(name)
     setSyncing(true)
-    setMessage({ text: 'Importing games from Chess.com… the first sync can take a minute.' })
+    setMessage({ text: auto ? 'Checking Chess.com for new games…' : 'Importing games from Chess.com… the first sync can take a minute.' })
     try {
       const r = await api.syncPlayer(name)
+      try {
+        localStorage.setItem(`autoSync.${name.toLowerCase()}`, String(Date.now()))
+      } catch {
+        // not remembered: fine
+      }
+      // The server starts a Stockfish review for the newest new games by itself (AutoAnalysis.java).
+      const analysing = r.imported > 0
+        ? ` Stockfish is reviewing ${r.imported > 10 ? 'the newest 10' : r.imported === 1 ? 'it' : 'them'} now.`
+        : ''
       setMessage({
-        text: `Imported ${r.imported} new games (${r.alreadyStored} already stored, ${r.skipped} variants skipped${r.failed ? `, ${r.failed} failed` : ''}).`,
+        text: auto
+          ? (r.imported ? `${r.imported} new game${r.imported === 1 ? '' : 's'} from Chess.com.${analysing}` : 'Up to date with Chess.com.')
+          : `Imported ${r.imported} new games (${r.alreadyStored} already stored, ${r.skipped} variants skipped${r.failed ? `, ${r.failed} failed` : ''}).${analysing}`,
       })
       setParams({ user: name, page: '0' })
       setReloadKey((k) => k + 1)
@@ -85,7 +110,7 @@ export default function HomePage() {
             autoComplete="off"
           />
           <button type="submit" className="btn primary">Show games</button>
-          <button type="button" className="btn" onClick={sync} disabled={syncing || !input.trim()}>
+          <button type="button" className="btn" onClick={() => void sync()} disabled={syncing || !input.trim()}>
             {syncing ? <span className="spinner" /> : '⟳'} Sync from Chess.com
           </button>
         </form>

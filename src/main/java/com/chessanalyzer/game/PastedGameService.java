@@ -8,6 +8,7 @@ import com.chessanalyzer.chess.PlayedMove;
 import com.chessanalyzer.chesscom.ChessComClient;
 import com.chessanalyzer.chesscom.GameInProgressException;
 import com.chessanalyzer.lichess.LichessClient;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -40,11 +41,14 @@ public class PastedGameService {
     private final GameRepository games;
     private final ChessComClient chessCom;
     private final LichessClient lichess;
+    private final ApplicationEventPublisher events;
 
-    public PastedGameService(GameRepository games, ChessComClient chessCom, LichessClient lichess) {
+    public PastedGameService(GameRepository games, ChessComClient chessCom, LichessClient lichess,
+                             ApplicationEventPublisher events) {
         this.games = games;
         this.chessCom = chessCom;
         this.lichess = lichess;
+        this.events = events;
     }
 
     /**
@@ -72,7 +76,11 @@ public class PastedGameService {
         }
         Color color = playerColor == null ? Color.WHITE : playerColor;
         Game game = looksLikeFen(content) ? fromFen(content, color) : fromPgn(content, color, asPlayer);
-        return GameSummary.from(games.save(game));   // save cascades to the moves
+        Game saved = games.save(game);   // save cascades to the moves
+        if (!saved.getMoves().isEmpty()) {
+            events.publishEvent(new GamesImportedEvent(List.of(saved.getId())));   // AutoAnalysis starts Stockfish
+        }
+        return GameSummary.from(saved);
     }
 
     private String fetchPgn(GameLink link) {

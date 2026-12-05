@@ -8,11 +8,14 @@ import com.chessanalyzer.chesscom.ChessComClient;
 import com.chessanalyzer.chesscom.ChessComGame;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.time.YearMonth;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 
@@ -37,11 +40,14 @@ public class GameImportService {
     private final ChessComClient chessCom;
     private final PlayerRepository players;
     private final GameRepository games;
+    private final ApplicationEventPublisher events;
 
-    public GameImportService(ChessComClient chessCom, PlayerRepository players, GameRepository games) {
+    public GameImportService(ChessComClient chessCom, PlayerRepository players, GameRepository games,
+                             ApplicationEventPublisher events) {
         this.chessCom = chessCom;
         this.players = players;
         this.games = games;
+        this.events = events;
     }
 
     /**
@@ -61,6 +67,7 @@ public class GameImportService {
         List<String> toFetch = selectArchives(archives, player.getLastSyncedAt(), months);
 
         int imported = 0, alreadyStored = 0, skipped = 0, failed = 0;
+        List<Game> saved = new ArrayList<>();
         for (String archiveUrl : toFetch) {
             log.info("Fetching {}", archiveUrl);
             for (ChessComGame g : chessCom.fetchGames(archiveUrl)) {
@@ -70,7 +77,7 @@ public class GameImportService {
                     alreadyStored++;
                 } else {
                     try {
-                        games.save(toEntity(player, username, g));
+                        saved.add(games.save(toEntity(player, username, g)));
                         imported++;
                     } catch (IllegalArgumentException e) {   // thrown by our PGN replay on a bad move
                         log.warn("Could not import {}: {}", g.url(), e.getMessage());
@@ -78,6 +85,14 @@ public class GameImportService {
                     }
                 }
             }
+        }
+
+        // Tell whoever listens (AutoAnalysis) about the new games, newest first.
+        if (!saved.isEmpty()) {
+            events.publishEvent(new GamesImportedEvent(saved.stream()
+                    .sorted(Comparator.comparing(Game::getPlayedAt).reversed())
+                    .map(Game::getId)
+                    .toList()));
         }
 
         player.markSynced(Instant.now());

@@ -20,7 +20,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The opening repertoire end to end: real app, real Postgres (Flyway V7), real login + CSRF. */
 @Testcontainers
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = "auto-analysis.enabled=false")   // no background Stockfish runs in these tests
 class RepertoireIntegrationTest {
 
     @Container

@@ -20,7 +20,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Saved analyses, collections and game search, end to end (real app, Postgres, login + CSRF). */
 @Testcontainers
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = "auto-analysis.enabled=false")   // no background Stockfish runs in these tests
 class LibraryIntegrationTest {
 
     @Container

@@ -61,7 +61,8 @@ import static org.mockito.Mockito.when;
 @Testcontainers
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {"my-engine.max-depth=2", "my-engine.time-limit-ms=500",   // keep the engine quick
-                "lichess.explorer-token="})   // no token, whatever is set on this machine
+                "lichess.explorer-token=",    // no token, whatever is set on this machine
+                "auto-analysis.enabled=false"})   // tests start their own analyses (AutoAnalysisTest covers the automatic ones)
 class AppIntegrationTest {
 
     @Container

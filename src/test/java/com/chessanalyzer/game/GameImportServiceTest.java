@@ -10,12 +10,14 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.AdditionalAnswers.returnsFirstArg;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -34,7 +36,8 @@ class GameImportServiceTest {
     @Mock ChessComClient chessCom;
     @Mock PlayerRepository players;
     @Mock GameRepository games;
-    @InjectMocks GameImportService service;   // Mockito builds the service with the three mocks above
+    @Mock ApplicationEventPublisher events;
+    @InjectMocks GameImportService service;   // Mockito builds the service with the four mocks above
 
     @Test
     void importsNewGamesAndSkipsVariantsAndDuplicates() {
@@ -47,6 +50,7 @@ class GameImportServiceTest {
                 game("https://www.chess.com/game/live/3", "chess", "1. d4 d5 *")));
         when(games.existsByChesscomUrl("https://www.chess.com/game/live/1")).thenReturn(false);
         when(games.existsByChesscomUrl("https://www.chess.com/game/live/3")).thenReturn(true);
+        when(games.save(any(Game.class))).then(returnsFirstArg());   // save gives back the game, like the real one
 
         // Username typed with capitals/spaces is normalised.
         SyncResult result = service.sync("  Alice ", null);
@@ -62,6 +66,9 @@ class GameImportServiceTest {
         assertEquals(4, game.getMoves().size());
         assertEquals("g1f3", game.getMoves().get(2).getUci());
         assertEquals(Instant.ofEpochSecond(1763650000L), game.getPlayedAt());
+
+        // The new game is announced, so AutoAnalysis can start Stockfish on it.
+        verify(events).publishEvent(any(GamesImportedEvent.class));
     }
 
     @Test
@@ -75,6 +82,7 @@ class GameImportServiceTest {
 
         assertEquals(1, result.failed());
         verify(games, never()).save(any());
+        verify(events, never()).publishEvent(any(Object.class));   // nothing new: no event
     }
 
     @Test
