@@ -49,6 +49,7 @@ export default function OpeningExplorer({ initialPath, startFen = START_FEN, sid
   onPractise?: (san: string[], color: Color, name: string | null) => void // absent = no practice buttons
   onSaved?: () => void // a line was added to the repertoire (so the page reloads its list)
 }) {
+  const [exploreTab, setExploreTab] = useState<'book' | 'games'>('book')   // the explorer panel's tabs
   const { boardColors, lastMoveColor, showArrows } = useTheme()
   const { user } = useAuth()
   const [path, setPath] = useState<PathMove[]>(initialPath)
@@ -162,10 +163,11 @@ export default function OpeningExplorer({ initialPath, startFen = START_FEN, sid
     : {}
 
   return (
-    <div className="game-layout">
+    // review-layout: like the game review, the panel is one screen tall and only its list scrolls.
+    <div className="game-layout review-layout">
       <div className="board-column">
         {analysis && <PlayerStrip name={flipped ? 'White' : 'Black'} color={flipped ? 'WHITE' : 'BLACK'} fen={fen} startFen={startFen} />}
-        {!analysis && <div className="opening-name">
+        {!analysis && <div className="opening-name strip-like">
           {/* Before any move there's no opening yet (the book's first line merely passes through here). */}
           <strong>{index === 0 ? (fromStart ? 'Starting position' : 'Set-up position') : info?.name ?? 'Out of the opening list'}</strong>
           {index > 0 && info?.eco && <span className="tag plain">{info.eco}</span>}
@@ -200,12 +202,9 @@ export default function OpeningExplorer({ initialPath, startFen = START_FEN, sid
         </BoardFrame>
         </div>
         {analysis ? <PlayerStrip name={flipped ? 'Black' : 'White'} color={flipped ? 'BLACK' : 'WHITE'} fen={fen} startFen={startFen} /> : (
-          <>
-            <p className="hint muted small">
-              {showArrows ? 'Green arrows = the book moves here (darkest = most played). ' : ''}Drag any move to try your own.
-            </p>
-            <MoveStatsPanel fen={fen} legal={legal && legal.fen === fen ? legal.moves : null} onPlay={play} />
-          </>
+          <p className="hint muted small">
+            {showArrows ? 'Green arrows = the book moves here (darkest = most played). ' : ''}Drag any move to try your own.
+          </p>
         )}
       </div>
 
@@ -221,8 +220,20 @@ export default function OpeningExplorer({ initialPath, startFen = START_FEN, sid
       ) : (
       <aside className="side-column">
         <div className="game-panel">
+          <div className="panel-header"><span aria-hidden="true">📖</span> Opening explorer</div>
+          <div className="panel-tabs" role="tablist">
+            {([['book', 'Book moves'], ['games', 'Games']] as const).map(([key, label]) => (
+              <button key={key} role="tab" aria-selected={exploreTab === key}
+                      className={`panel-tab ${exploreTab === key ? 'active' : ''}`} onClick={() => setExploreTab(key)}>{label}</button>
+            ))}
+          </div>
           <div className="panel-body">
-            <EngineLines fen={fen} onPlay={(uci) => void playLine(uci)} onBest={(f, line) => setBest({ fen: f, line })} />
+            {/* Always shown (it also feeds the evaluation bar), one row per line like the analysis board. */}
+            <EngineLines fen={fen} compact onPlay={(uci) => void playLine(uci)} onBest={(f, line) => setBest({ fen: f, line })} />
+            {exploreTab === 'games' && (
+              <MoveStatsPanel fen={fen} legal={legal && legal.fen === fen ? legal.moves : null} onPlay={play} />
+            )}
+            {exploreTab === 'book' && (<>
 
             {fromStart && (
             <label className="opening-search">
@@ -294,6 +305,7 @@ export default function OpeningExplorer({ initialPath, startFen = START_FEN, sid
                 {message && <span className="small">{message}</span>}
               </div>
             )}
+            </>)}
           </div>
           <NavButtons onFirst={() => setIndex(0)} onPrev={() => setIndex(Math.max(0, index - 1))}
                       onNext={() => setIndex(Math.min(path.length, index + 1))} onLast={() => setIndex(path.length)}

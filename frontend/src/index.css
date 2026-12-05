@@ -1358,3 +1358,65 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
 /* ---------- boards with the coordinates inside the squares (the Nordic board, Phase 39) ---------- */
 .board-frame.inside { grid-template-columns: 1fr; }
 .piece-preview.nordic { font-size: 24px; line-height: 26px; text-align: center; color: #2a3442; font-family: 'DejaVu Sans', 'Segoe UI Symbol', 'Noto Sans Symbols 2', sans-serif; }
+
+/* =====================================================================================
+   Phase 40: the whole app like the mock-up / Chess.com
+   - text sizes and weights like Chess.com (14px base, bold move list, 15px semibold menu)
+   - one ⚙ button for account, sounds and the look
+   - every board page (review, analysis, openings, play) lines up the same way and fits the screen
+   ===================================================================================== */
+:root { font-size: 14px; }
+:root[data-density="compact"] { font-size: 13px; }
+h1 { font-size: 22px; letter-spacing: -0.01em; }
+h2 { font-size: 16px; }
+.topnav a { font-weight: 600; }
+@media (min-width: 1200px) {
+  :root[data-layout="topbar"] .topnav a { font-size: 14px; padding: 7px 11px; }
+  .topnav a { font-size: 15px; }
+}
+.panel-header { font-size: 16px; padding: 11px; }
+.panel-tab { font-size: 14px; padding: 10px 8px; }
+.move-table .move { font-size: 14px; font-weight: 700; }
+.move-num { font-size: 13px; }
+.btn { font-weight: 600; }
+
+/* ---------- ⚙ settings ---------- */
+.settings-btn {
+  font: inherit; font-size: 18px; line-height: 1; display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 10px; border-radius: 8px; border: none; background: none; color: var(--muted); cursor: pointer;
+}
+.settings-btn:hover, .settings-btn[aria-expanded="true"] { background: var(--panel-2); color: var(--text); }
+.settings-btn .picker-label { font-size: 14px; font-weight: 600; }
+.account .who {
+  display: inline-flex; align-items: center; gap: 4px; color: var(--accent); font-weight: 600; font-size: 14px;
+  text-decoration: none; white-space: nowrap; padding: 6px 4px;
+}
+.settings-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 8px; background: var(--bg); }
+.switch-row { cursor: pointer; }
+.switch-row input { width: 18px; height: 18px; accent-color: var(--accent); }
+@media (min-width: 1200px) {
+  /* sidebar: name and ⚙ side by side at the bottom */
+  :root:not([data-layout="topbar"]) .account { flex-direction: row; align-items: center; justify-content: space-between; }
+  :root:not([data-layout="topbar"]) .account .picker > .settings-btn { width: auto; }
+  :root[data-nav="collapsed"]:not([data-layout="topbar"]) .account { flex-direction: column; }
+}
+
+/* ---------- board pages: same line-up, one screen tall ---------- */
+/* A page with a title row above the board (Openings) tells the layout how tall that row is. */
+.openings-page { --extra-h: 52px; }
+@media (min-width: 701px) {
+  .review-layout .side-column { height: calc(100vh - 24px - var(--extra-h, 0px)); }
+  .review-layout .board-column { max-width: var(--board-size, max(300px, min(920px, calc(100vh - 190px - var(--extra-h, 0px))))); }
+  .review-layout .analysis-panel .tab-body { flex: 1; min-height: 0; overflow-y: auto; }
+}
+@media (min-width: 1200px) {
+  :root[data-layout="topbar"] .review-layout .side-column { height: calc(100vh - 86px - var(--extra-h, 0px)); }
+  :root[data-layout="topbar"] .review-layout .board-column { max-width: var(--board-size, max(300px, min(920px, calc(100vh - 256px - var(--extra-h, 0px))))); }
+}
+/* Openings: a slim title row; the opening's name sits above the board like a player's name */
+.openings-page { display: flex; flex-direction: column; gap: 10px; }
+.openings-head { min-height: 42px; }
+.openings-head h1 { font-size: 20px; }
+.opening-name.strip-like { min-height: 40px; padding: 0 2px; font-size: 15px; }
+.analyze-page { gap: 0; }
+.settings-row .btn { white-space: nowrap; flex: none; }

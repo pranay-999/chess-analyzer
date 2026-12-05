@@ -8,7 +8,7 @@
 import { createContext, useContext, useEffect, useState, type CSSProperties, type JSX, type ReactNode } from 'react'
 import { defaultBoardStyle } from 'react-chessboard'
 import { TEXTURES } from './boardTextures'
-import { BOARD_SIZE_MAX, BOARD_SIZE_MIN, BOARDS, cleanLook, THEME_BOARD, type BoardName, type Look, type PieceSetName, type ThemeName } from './themeData'
+import { BOARD_SIZE_MAX, BOARD_SIZE_MIN, BOARDS, cleanLook, LOOK_VERSION, THEME_BOARD, type BoardName, type Look, type PieceSetName, type ThemeName } from './themeData'
 
 interface ThemeState {
   theme: ThemeName
@@ -101,6 +101,21 @@ function pieceImages(set: PieceSetName): PieceImages | undefined {
 }
 
 const ThemeContext = createContext<ThemeState | null>(null)
+
+/**
+ * A redesign moves everyone onto the new look once: if this browser's saved look is from an older
+ * version, forget it (theme, board, pieces, size, layout) before anything reads it. Arrows stay.
+ */
+function upgradeSavedLook() {
+  try {
+    if (localStorage.getItem('lookVersion') === String(LOOK_VERSION)) return
+    for (const key of ['theme', 'board', 'pieces', 'boardSize', 'look']) localStorage.removeItem(key)
+    localStorage.setItem('lookVersion', String(LOOK_VERSION))
+  } catch {
+    // storage blocked: nothing saved to upgrade
+  }
+}
+upgradeSavedLook()
 
 function load<T extends string>(key: string, fallback: T): T {
   try {

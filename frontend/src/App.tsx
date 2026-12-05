@@ -4,7 +4,6 @@ import { useAuth } from './auth'
 import ErrorBoundary from './components/ErrorBoundary'
 import SettingsSync from './components/SettingsSync'
 import ThemePicker from './components/ThemePicker'
-import { setSoundOn, useSoundOn } from './sounds'
 import { useTheme } from './theme'
 import AnalyzePage from './pages/AnalyzePage'
 import GamePage from './pages/GamePage'
@@ -18,9 +17,8 @@ import StatsPage from './pages/StatsPage'
 
 /** The frame around every page: header + whichever page matches the URL. */
 export default function App() {
-  const { user, logout } = useAuth()
+  const { user } = useAuth()
   const { pathname } = useLocation()
-  const soundOn = useSoundOn()
   const [navCollapsed, setNavCollapsedState] = useState(() => {
     try {
       return localStorage.getItem('nav') === 'collapsed'
@@ -80,23 +78,12 @@ export default function App() {
           <NavLink to="/play"><span className="nav-icon" aria-hidden="true">♟️</span><span className="nav-label">Play</span></NavLink>
           <NavLink to="/analyze"><span className="nav-icon" aria-hidden="true">🔍</span><span className="nav-label">Analysis board</span></NavLink>
         </nav>
+        {/* Your name (or Log in), and ⚙: account, sounds and the look all live in that one menu. */}
         <div className="account">
+          {user
+            ? <span className="who" title="Logged in"><span aria-hidden="true">👤</span><span className="nav-label"> {user.username}</span></span>
+            : <Link to="/login" className="who" title="Log in"><span aria-hidden="true">👤</span><span className="nav-label"> Log in</span></Link>}
           <ThemePicker />
-          <button className="btn small-btn" onClick={() => setSoundOn(!soundOn)}
-                  title={soundOn ? 'Sounds on (click to mute)' : 'Sounds off (click to turn on)'}
-                  aria-label={soundOn ? 'Mute sounds' : 'Turn sounds on'}>{soundOn ? '🔊' : '🔇'}</button>
-          {user ? (
-            <>
-              <span className="muted small nav-label">{user.username}</span>
-              <button className="btn small-btn" onClick={() => void logout()} title="Log out">
-                <span aria-hidden="true">⎋</span><span className="nav-label"> Log out</span>
-              </button>
-            </>
-          ) : (
-            <Link to="/login" className="btn small-btn" title="Log in">
-              <span aria-hidden="true">👤</span><span className="nav-label"> Log in</span>
-            </Link>
-          )}
         </div>
       </header>
       <main className="container">

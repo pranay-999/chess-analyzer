@@ -163,7 +163,7 @@ export default function AnalyzePage() {
 
   return (
     <div className="analyze-page">
-      <h1>Analysis board</h1>
+      {/* No page title here: like the review, the board and its panel fill the screen. */}
       <OpeningExplorer key={board.key} initialPath={board.path} startFen={board.startFen} side={side}
                        analysis={{ onNew: () => void openBoard(START_FEN, []), onReview: (f, p) => void review(f, p), more }}
                        onPathChange={onPathChange}

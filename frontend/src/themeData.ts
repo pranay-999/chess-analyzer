@@ -113,6 +113,12 @@ export interface Look {
   font: 'system' | 'serif' | 'mono'
 }
 
+/**
+ * Bump this to move EVERYONE (saved browsers and accounts) onto the current default look once.
+ * Version 2 = the Nordic Light redesign. index.html has the same number.
+ */
+export const LOOK_VERSION = 2
+
 /** New visitors get the Nordic layout (top bar, board on the left). Keep index.html's early default in step. */
 export const DEFAULT_LOOK: Look = { layout: 'topbar', panel: 'right', density: 'comfortable', corners: 'rounded', font: 'system' }
 

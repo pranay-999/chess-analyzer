@@ -6,7 +6,7 @@ import { useEffect, useRef } from 'react'
 import { api, type SavedSettings } from '../api'
 import { useAuth } from '../auth'
 import { useTheme } from '../theme'
-import { BOARDS, cleanLook, PIECE_SETS, THEMES, type BoardName, type PieceSetName, type ThemeName } from '../themeData'
+import { BOARDS, cleanLook, LOOK_VERSION, PIECE_SETS, THEMES, type BoardName, type PieceSetName, type ThemeName } from '../themeData'
 
 export default function SettingsSync() {
   const { user } = useAuth()
@@ -24,9 +24,13 @@ export default function SettingsSync() {
     api.loadSettings()
       .then((saved) => {
         if (cancelled) return
-        if (Object.keys(saved).length === 0) {
-          // A new account: start it with this browser's settings.
-          void api.saveSettings({ theme, board, pieces: pieceSet, boardSize, arrows: showArrows, look: { ...look } }).catch(() => {})
+        if (Object.keys(saved).length === 0 || saved.version !== LOOK_VERSION) {
+          // A new account, or one saved before the current design: start it with this browser's settings
+          // (after a redesign those are the new default look; see upgradeSavedLook in theme.tsx).
+          void api.saveSettings({ theme, board, pieces: pieceSet, boardSize, arrows: showArrows, look: { ...look }, version: LOOK_VERSION })
+            .catch(() => {})
+          loadedFor.current = user.id
+          return
         }
         // Only apply values this version of the app knows (an old save may hold removed names).
         if (saved.theme && THEMES.some((t) => t.name === saved.theme)) setTheme(saved.theme as ThemeName)
@@ -47,7 +51,7 @@ export default function SettingsSync() {
   // 2. Save changes (one second after the last one, so dragging the size slider sends one request).
   useEffect(() => {
     if (!user || loadedFor.current !== user.id) return
-    const settings: SavedSettings = { theme, board, pieces: pieceSet, boardSize, arrows: showArrows, look: { ...look } }
+    const settings: SavedSettings = { theme, board, pieces: pieceSet, boardSize, arrows: showArrows, look: { ...look }, version: LOOK_VERSION }
     const timer = setTimeout(() => void api.saveSettings(settings).catch(() => {}), 1000)
     return () => clearTimeout(timer)
   }, [user, theme, board, pieceSet, boardSize, showArrows, look])

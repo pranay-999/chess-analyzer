@@ -336,6 +336,7 @@ export interface SavedSettings {
   boardSize?: number | null
   arrows?: boolean
   look?: Partial<Record<string, string>>
+  version?: number   // LOOK_VERSION when saved; older saves don't override the current default look
 }
 
 export interface SavedAnalysis {

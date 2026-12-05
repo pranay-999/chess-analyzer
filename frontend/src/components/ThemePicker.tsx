@@ -1,15 +1,23 @@
 import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router'
+import { useAuth } from '../auth'
+import { setSoundOn, useSoundOn } from '../sounds'
 import { TEXTURES, type TextureName } from '../boardTextures'
 import { useTheme } from '../theme'
 import {
   BOARD_SIZE_MAX, BOARD_SIZE_MIN, BOARDS, LAYOUT_PRESETS, LOOK_OPTIONS, PIECE_SETS, THEME_SETS, THEMES, type BoardName, type Look,
 } from '../themeData'
 
-/** The 🎨 button in the header: colours (theme), board (squares, pieces, size) and layout, on three tabs. */
+/**
+ * The ⚙ button in the header: everything you can set, on four tabs.
+ *   General: your account (log in / out) and sounds · Colours · Board · Layout
+ */
 export default function ThemePicker() {
   const { theme, setTheme, board, setBoard, pieceSet, setPieceSet, boardSize, setBoardSize, showArrows, setShowArrows, look, setLook } = useTheme()
   const [open, setOpen] = useState(false)
-  const [tab, setTab] = useState<'colours' | 'board' | 'layout'>('colours')
+  const [tab, setTab] = useState<'general' | 'colours' | 'board' | 'layout'>('general')
+  const { user, logout } = useAuth()
+  const soundOn = useSoundOn()
   const ref = useRef<HTMLDivElement>(null)
 
   // Close when clicking anywhere outside the menu, or pressing Escape.
@@ -34,17 +42,43 @@ export default function ThemePicker() {
 
   return (
     <div className="picker" ref={ref}>
-      <button className="btn small-btn" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label="Appearance">
-        🎨<span className="picker-label"> Theme</span>
+      <button className="settings-btn" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label="Settings" title="Settings">
+        ⚙<span className="picker-label"> Settings</span>
       </button>
       {open && (
-        <div className="picker-menu" role="dialog" aria-label="Appearance">
+        <div className="picker-menu" role="dialog" aria-label="Settings">
           <div className="picker-tabs" role="tablist">
-            {([['colours', '🎨 Colours'], ['board', '♟ Board'], ['layout', '▦ Layout']] as const).map(([key, label]) => (
+            {([['general', '⚙ General'], ['colours', '🎨 Colours'], ['board', '♟ Board'], ['layout', '▦ Layout']] as const).map(([key, label]) => (
               <button key={key} role="tab" aria-selected={tab === key} className={`picker-tab ${tab === key ? 'active' : ''}`}
                       onClick={() => setTab(key)}>{label}</button>
             ))}
           </div>
+
+          {tab === 'general' && (<>
+          <span className="muted small">Account</span>
+          {user ? (
+            <div className="settings-row">
+              <span>👤 <strong>{user.username}</strong>{user.guest && <span className="muted small"> (guest)</span>}</span>
+              <button className="btn small-btn" onClick={() => { setOpen(false); void logout() }}>⎋ Log out</button>
+            </div>
+          ) : (
+            <div className="settings-row">
+              <span className="muted small">Log in to keep your settings, repertoire and saved analyses on every device.</span>
+              <Link className="btn primary small-btn" to="/login" onClick={() => setOpen(false)}>Log in</Link>
+            </div>
+          )}
+          <span className="muted small">Sounds</span>
+          <label className="settings-row switch-row">
+            <span>{soundOn ? '🔊' : '🔇'} Move sounds</span>
+            <input type="checkbox" checked={soundOn} onChange={(e) => setSoundOn(e.target.checked)} />
+          </label>
+          <span className="muted small">Quick looks</span>
+          <div className="row-buttons">
+            <button className="btn small-btn" onClick={() => setTab('colours')}>🎨 Colours</button>
+            <button className="btn small-btn" onClick={() => setTab('board')}>♟ Board</button>
+            <button className="btn small-btn" onClick={() => setTab('layout')}>▦ Layout</button>
+          </div>
+          </>)}
 
           {tab === 'board' && (<>
           <div className="size-row">
