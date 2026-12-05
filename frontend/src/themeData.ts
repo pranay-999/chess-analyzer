@@ -108,7 +108,8 @@ export interface Look {
   font: 'system' | 'serif' | 'mono'
 }
 
-export const DEFAULT_LOOK: Look = { layout: 'sidebar', panel: 'right', density: 'comfortable', corners: 'rounded', font: 'system' }
+/** New visitors get the Nordic layout (top bar, board on the left). Keep index.html's early default in step. */
+export const DEFAULT_LOOK: Look = { layout: 'topbar', panel: 'right', density: 'comfortable', corners: 'rounded', font: 'system' }
 
 type Option<K extends keyof Look> = { value: Look[K]; label: string }
 export const LOOK_OPTIONS: { [K in keyof Look]: { label: string; options: Option<K>[] } } = {
@@ -124,11 +125,11 @@ export const LOOK_OPTIONS: { [K in keyof Look]: { label: string; options: Option
 
 /** Ready-made combinations, like the theme sets. */
 export const LAYOUT_PRESETS: { label: string; description: string; look: Look }[] = [
-  { label: 'Classic', description: 'Sidebar, panel on the right', look: DEFAULT_LOOK },
+  { label: 'Classic', description: 'Sidebar, panel on the right',
+    look: { layout: 'sidebar', panel: 'right', density: 'comfortable', corners: 'rounded', font: 'system' } },
   { label: 'Top bar', description: 'Menu along the top, compact spacing',
     look: { layout: 'topbar', panel: 'right', density: 'compact', corners: 'rounded', font: 'system' } },
-  { label: 'Nordic', description: 'Top bar, board on the left (pairs with the Nordic Light colours)',
-    look: { layout: 'topbar', panel: 'right', density: 'comfortable', corners: 'rounded', font: 'system' } },
+  { label: 'Nordic', description: 'Top bar, board on the left (the default)', look: DEFAULT_LOOK },
   { label: 'Focus', description: 'No menu until you need it (☰)',
     look: { layout: 'focus', panel: 'right', density: 'comfortable', corners: 'round', font: 'system' } },
   { label: 'Left-handed', description: 'Moves on the left of the board',

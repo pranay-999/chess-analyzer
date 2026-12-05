@@ -18,10 +18,12 @@
       // Apply the saved theme BEFORE the page draws, so it doesn't flash the wrong colours.
       // (theme.tsx keeps it up to date afterwards.)
       try {
-        var t = localStorage.getItem('theme') || 'club'
+        var t = localStorage.getItem('theme') || 'nordic'
         if (t === 'auto') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
         document.documentElement.dataset.theme = t
         // The layout choices (🎨 → Layout), same reason. theme.tsx checks the values properly later.
+        // Default layout (Nordic: top bar); keep in step with DEFAULT_LOOK in themeData.ts.
+        document.documentElement.dataset.layout = 'topbar'
         var look = JSON.parse(localStorage.getItem('look') || '{}')
         for (var k in look) if (/^(layout|panel|density|corners|font)$/.test(k)) document.documentElement.dataset[k] = String(look[k])
       } catch (e) {}

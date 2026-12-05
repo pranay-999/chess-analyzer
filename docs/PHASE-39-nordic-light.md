@@ -20,3 +20,10 @@ board kept on the **left** (the mock-up had the moves on the left).
   bar, and the current move highlighted in blue.
 
 Like every theme, it's only CSS variables and a few `[data-theme="nordic"]` rules; nothing else in the app changed.
+
+## The default
+
+Nordic Light is the **default** for new visitors: `theme.tsx` falls back to `nordic`, `DEFAULT_LOOK` is the
+Nordic layout (top bar, board on the left), and `index.html` applies both before the page first draws.
+Anyone who already picked a theme or layout keeps it (it's saved in their browser or account); the old
+look is still there as the *Club* theme set and the *Classic* layout.
