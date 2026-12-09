@@ -1,13 +1,14 @@
 package com.chessanalyzer.engine;
 
 import com.chessanalyzer.engine.myengine.MyEngine;
+import org.springframework.beans.factory.DisposableBean;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /**
- * A Spring bean that creates engines by name. Engines themselves are NOT beans:
- * each analysis needs its own instance (a Stockfish process, or MyEngine with its
- * own counters), while a bean is shared by everyone.
+ * A Spring bean that creates engines by name. MyEngine instances are separate (each with its own
+ * counters); Stockfish "engines" all share one small pool of processes (StockfishPool: memory).
  *
  * This is the "factory" pattern: callers say WHICH engine, the factory knows HOW
  * to build it. Adding a third engine only changes this class.
@@ -15,44 +16,58 @@ import org.springframework.stereotype.Component;
  * @Value("${...}") reads our own settings from application.yml.
  */
 @Component
-public class EngineFactory {
+public class EngineFactory implements DisposableBean {
 
     public static final String STOCKFISH = "stockfish";
     public static final String MY_ENGINE = "my-engine";
     private static final int STOCKFISH_MAX_DEPTH = 24;
 
-    private final String stockfishPath;
     private final int stockfishThreads;
     private final int myEngineMaxDepth;
     private final long myEngineTimeLimitMs;
+    private final StockfishPool pool;
 
+    /** @param maxProcesses how many Stockfish processes may run at once (2 here, 1 on a 512 MB server) */
+    @Autowired
     public EngineFactory(@Value("${stockfish.path}") String stockfishPath,
                          @Value("${stockfish.threads:1}") int stockfishThreads,   // ":1" = default if missing
                          @Value("${my-engine.max-depth:5}") int myEngineMaxDepth,
-                         @Value("${my-engine.time-limit-ms:1500}") long myEngineTimeLimitMs) {
-        this.stockfishPath = stockfishPath;
+                         @Value("${my-engine.time-limit-ms:1500}") long myEngineTimeLimitMs,
+                         @Value("${stockfish.max-processes:2}") int maxProcesses) {
         this.stockfishThreads = stockfishThreads;
         this.myEngineMaxDepth = myEngineMaxDepth;
         this.myEngineTimeLimitMs = myEngineTimeLimitMs;
+        this.pool = new StockfishPool(stockfishPath, maxProcesses);
+    }
+
+    /** For tests: a pool of 2. */
+    public EngineFactory(String stockfishPath, int stockfishThreads, int myEngineMaxDepth, long myEngineTimeLimitMs) {
+        this(stockfishPath, stockfishThreads, myEngineMaxDepth, myEngineTimeLimitMs, 2);
+    }
+
+    /** Spring calls this when the app stops: end the Stockfish processes. */
+    @Override
+    public void destroy() {
+        pool.close();
     }
 
     public Engine open(String name) {
         return switch (name) {
             // Analysis: full strength, and the 2 best lines (the second one tells us when a move was "Great").
-            case STOCKFISH -> new StockfishEngine(stockfishPath, stockfishThreads, 20, 2);
+            case STOCKFISH -> new PooledStockfish(pool, stockfishThreads, 20, 2);
             case MY_ENGINE -> new MyEngine(myEngineMaxDepth, myEngineTimeLimitMs);
             default -> throw new IllegalArgumentException("Unknown engine: " + name);
         };
     }
 
     /** Full-strength Stockfish for the analysis board's "top lines" (StockfishEngine.lines). */
-    public StockfishEngine openStockfishLines() {
-        return new StockfishEngine(stockfishPath, stockfishThreads, 20, 1);
+    public PooledStockfish openStockfishLines() {
+        return new PooledStockfish(pool, stockfishThreads, 20, 1);
     }
 
     /** A weakened Stockfish for bots (skill 0..20). */
     public Engine openStockfish(int skillLevel) {
-        return new StockfishEngine(stockfishPath, 1, skillLevel, 1);   // 1 thread, 1 line: bots don't need more
+        return new PooledStockfish(pool, 1, skillLevel, 1);   // 1 thread, 1 line: bots don't need more
     }
 
     /** Our own engine with its own depth limit (bots use small depths to play weaker). */

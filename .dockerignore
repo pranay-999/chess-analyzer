@@ -6,3 +6,8 @@ src/main/resources/static
 *.log
 .idea
 .vscode
+# not part of the server
+mobile
+design-mockups
+extension
+frontend/e2e

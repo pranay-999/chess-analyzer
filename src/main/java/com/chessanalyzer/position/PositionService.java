@@ -6,6 +6,7 @@ import com.chessanalyzer.chess.San;
 import com.chessanalyzer.engine.Engine;
 import com.chessanalyzer.engine.EngineFactory;
 import com.chessanalyzer.engine.Evaluation;
+import com.chessanalyzer.engine.PooledStockfish;
 import com.chessanalyzer.engine.StockfishEngine;
 import org.springframework.stereotype.Service;
 
@@ -81,7 +82,7 @@ public class PositionService {
         List<String> legal = board.legalMoves().stream().map(Move::toUci).toList();
         List<String> wanted = onlyMoves.stream().filter(legal::contains).toList();
         liveEngines.acquireUninterruptibly();
-        try (StockfishEngine engine = engines.openStockfishLines()) {
+        try (PooledStockfish engine = engines.openStockfishLines()) {
             return engine.lines(board.toFen(), effectiveDepth, lines, wanted).stream()
                     .map(l -> toSan(board, l))
                     .toList();

@@ -32,6 +32,10 @@ public class StockfishEngine implements Engine {
     private final Process process;
     private final BufferedReader fromEngine;
     private final Writer toEngine;
+    // The options it's set to now, so a pooled process is only re-configured when something changes.
+    private int threads;
+    private int skillLevel;
+    private int multiPv;
 
     public StockfishEngine(String executablePath, int threads) {
         this(executablePath, threads, 20, 1);
@@ -53,11 +57,30 @@ public class StockfishEngine implements Engine {
         toEngine = process.outputWriter();     // the engine's stdin
         send("uci");
         waitFor("uciok");
+        send("setoption name Hash value 16");   // MB; the default, said out loud: memory is tight on a small server
         send("setoption name Threads value " + threads);
         send("setoption name Skill Level value " + skillLevel);
         send("setoption name MultiPV value " + multiPv);
         send("isready");
         waitFor("readyok");
+        this.threads = threads;
+        this.skillLevel = skillLevel;
+        this.multiPv = multiPv;
+    }
+
+    /**
+     * Gets a (pooled) process ready for its next user: a bot needs a lower skill level, the analysis
+     * 2 lines, and so on. Only the options that differ are sent.
+     */
+    void configure(int threads, int skillLevel, int multiPv) {
+        boolean changed = false;
+        if (threads != this.threads) { send("setoption name Threads value " + threads); this.threads = threads; changed = true; }
+        if (skillLevel != this.skillLevel) { send("setoption name Skill Level value " + skillLevel); this.skillLevel = skillLevel; changed = true; }
+        if (multiPv != this.multiPv) { send("setoption name MultiPV value " + multiPv); this.multiPv = multiPv; changed = true; }
+        if (changed) {
+            send("isready");
+            waitFor("readyok");
+        }
     }
 
     @Override
@@ -101,6 +124,7 @@ public class StockfishEngine implements Engine {
      */
     public List<Line> lines(String fen, int depth, int count, List<String> onlyMoves) {
         send("setoption name MultiPV value " + count);
+        multiPv = count;
         send("position fen " + fen);
         send("go depth " + depth + (onlyMoves.isEmpty() ? "" : " searchmoves " + String.join(" ", onlyMoves)));
         boolean whiteToMove = fen.split(" ")[1].equals("w");

@@ -44,6 +44,7 @@ server:
 stockfish:
   path: /usr/games/stockfish
   threads: 2          # CPU threads per Stockfish process
+  max-processes: 2    # at most this many Stockfish processes at once, shared by everything (StockfishPool)
 
 lichess:
   # Personal token for the Lichess opening explorer (move statistics). Never put the token itself

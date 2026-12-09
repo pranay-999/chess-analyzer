@@ -25,6 +25,7 @@ server:
 
 stockfish:
   threads: 1
+  max-processes: 1   # ~150 MB each: on a 512 MB server the whole app shares ONE Stockfish (see StockfishPool)
 
 my-engine:
   time-limit-ms: 1000

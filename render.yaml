@@ -13,8 +13,11 @@ services:
         value: prod                  # loads application-prod.yml
       - key: LICHESS_TOKEN             # your personal Lichess token (move statistics); Render asks for it
         sync: false                    # "sync: false" = a secret you type into the dashboard, never stored in Git
+      # Fit Java into Render's free 512 MB next to ONE Stockfish (~150 MB, see StockfishPool): a small heap,
+      # capped class metadata and code cache, the lighter compiler only. Tested: a full import of 5,469 games,
+      # background reviews and the whole browser test at once, with no swap, peaked at ~390 + 150 MB.
       - key: JAVA_TOOL_OPTIONS
-        value: -XX:MaxRAMPercentage=75 -XX:+UseSerialGC   # fit the JVM into a small container
+        value: -XX:MaxRAMPercentage=35 -XX:MaxMetaspaceSize=160m -XX:ReservedCodeCacheSize=48m -XX:TieredStopAtLevel=1 -Xss512k -XX:+UseSerialGC
       # Database connection, filled in automatically from the database below:
       - key: DB_HOST
         fromDatabase: { name: chess-db, property: host }
