@@ -1,0 +1,17 @@
+{
+  "name": "chess-analyzer-mobile",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Chess Analyzer as an Android app (Capacitor). See README.md.",
+  "scripts": {
+    "sync": "node scripts/config.mjs && cap sync android",
+    "apk": "node scripts/config.mjs && cap sync android && cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.6.2",
+    "@capacitor/core": "8.6.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.2"
+  }
+}

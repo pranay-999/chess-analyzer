@@ -1,0 +1,23 @@
+{
+  "appId": "com.chessanalyzer.app",
+  "appName": "Chess Analyzer",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https",
+    "cleartext": true,
+    "allowNavigation": [
+      "*"
+    ]
+  },
+  "android": {
+    "allowMixedContent": true,
+    "appendUserAgent": "ChessAnalyzerApp",
+    "backgroundColor": "#f3f5f8"
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "native",
+      "style": "DEFAULT"
+    }
+  }
+}

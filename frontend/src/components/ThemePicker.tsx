@@ -8,6 +8,8 @@ import {
   BOARD_SIZE_MAX, BOARD_SIZE_MIN, BOARDS, DEFAULT_LOOK, LAYOUT_PRESETS, LOOK_OPTIONS, PIECE_SETS, THEME_SETS, THEMES, type BoardName, type Look,
 } from '../themeData'
 
+const IN_APP = navigator.userAgent.includes('ChessAnalyzerApp')
+
 /**
  * The ⚙ button in the header: everything you can set, on four tabs.
  *   General: your account (log in / out) and sounds · Colours · Board · Layout
@@ -67,6 +69,15 @@ export default function ThemePicker() {
               <Link className="btn primary small-btn" to="/login" onClick={() => setOpen(false)}>Log in</Link>
             </div>
           )}
+          {/* Inside the Android app (it adds "ChessAnalyzerApp" to the user agent, see mobile/capacitor.config.json):
+              which server it's using, and a way back to its Connect screen (bundled in the app at https://localhost). */}
+          {IN_APP && (<>
+            <span className="muted small">Android app</span>
+            <div className="settings-row">
+              <span className="small">📱 Connected to <strong>{location.host}</strong></span>
+              <button className="btn small-btn" onClick={() => location.assign('https://localhost/?change=1')}>Change server</button>
+            </div>
+          </>)}
           <span className="muted small">Sounds</span>
           <label className="settings-row switch-row">
             <span>{soundOn ? '🔊' : '🔇'} Move sounds</span>
