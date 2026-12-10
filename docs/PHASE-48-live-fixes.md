@@ -21,3 +21,11 @@ Test: `AppIntegrationTest.reviewsCutOffByARestartCarryOnAfterwards`.
 
 `1. e4 e5 2. Nf3 *` (no `[Result "…"]` header) crashed the import: the missing result was checked with
 `Set.of(...).contains(null)`, which throws in Java instead of returning false. Found by the new test.
+
+## The app without any "server" step
+
+- The Android app no longer asks for a server: it opens the live site straight away. Its start screen
+  only shows the logo and "Starting…" / "Waking up the server…" (Render's free plan sleeps), retrying for
+  up to two minutes, then "Try again". *Change server* is gone from ⚙ Settings.
+- My games: one button, **Get my games**: it shows what's stored and fetches anything new from Chess.com
+  (for a new user, the whole history). The separate *Show games* / *Sync from Chess.com* buttons are gone.

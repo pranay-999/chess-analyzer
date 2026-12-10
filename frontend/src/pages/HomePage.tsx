@@ -66,13 +66,15 @@ export default function HomePage() {
     }
   }, [user, page, reloadKey])
 
+  /** "Get my games": one step for everyone, new or not. Shows what's stored and fetches anything new from Chess.com. */
   function show(event: FormEvent) {
     event.preventDefault() // stop the browser's normal form submit (a page reload)
     const name = input.trim()
-    if (!name) return
+    if (!name || syncing) return
     saveUser(name)
     setMessage(null)
     setParams({ user: name, page: '0' })
+    void sync(true)
   }
 
   async function sync(auto = false) {
@@ -80,7 +82,7 @@ export default function HomePage() {
     if (!name) return
     saveUser(name)
     setSyncing(true)
-    setMessage({ text: auto ? 'Checking Chess.com for new games…' : 'Importing games from Chess.com… the first sync can take a minute.' })
+    setMessage({ text: auto ? 'Getting your games from Chess.com… the first time can take a minute or two.' : 'Importing games from Chess.com… the first sync can take a minute.' })
     try {
       const r = await api.syncPlayer(name)
       try {
@@ -123,9 +125,8 @@ export default function HomePage() {
             aria-label="Chess.com username"
             autoComplete="off"
           />
-          <button type="submit" className="btn primary">Show games</button>
-          <button type="button" className="btn" onClick={() => void sync()} disabled={syncing || !input.trim()}>
-            {syncing ? <span className="spinner" /> : '⟳'} Sync from Chess.com
+          <button type="submit" className="btn primary" disabled={syncing || !input.trim()}>
+            {syncing ? <><span className="spinner" /> Getting games…</> : 'Get my games'}
           </button>
         </form>
         {message && <p className={message.error ? 'error' : 'muted'}>{message.text}</p>}
