@@ -44,11 +44,20 @@ public interface AnalysisRepository extends JpaRepository<Analysis, Long> {
             + "a.error = :error where a.id = :id")
     void markFailed(Long id, String error);
 
-    /** Used at startup: jobs that were running when the server stopped will never finish. */
+    /**
+     * Used at startup: jobs cut off when the server stopped (still PENDING/RUNNING), plus older ones that
+     * were marked failed for that reason (`restartError`), oldest first, to run them again.
+     */
+    @Query("select a.id from Analysis a where a.status in (com.chessanalyzer.analysis.AnalysisStatus.PENDING, "
+            + "com.chessanalyzer.analysis.AnalysisStatus.RUNNING) "
+            + "or (a.status = com.chessanalyzer.analysis.AnalysisStatus.FAILED and a.error = :restartError) "
+            + "order by a.createdAt")
+    List<Long> findInterrupted(String restartError);
+
+    /** Back to the start of the queue: nothing was saved yet (results are written only when a job finishes). */
     @Transactional
     @Modifying
-    @Query("update Analysis a set a.status = com.chessanalyzer.analysis.AnalysisStatus.FAILED, a.error = :error "
-            + "where a.status in (com.chessanalyzer.analysis.AnalysisStatus.PENDING, "
-            + "com.chessanalyzer.analysis.AnalysisStatus.RUNNING)")
-    int failAllInProgress(String error);
+    @Query("update Analysis a set a.status = com.chessanalyzer.analysis.AnalysisStatus.PENDING, a.analyzedPlies = 0, "
+            + "a.error = null where a.id in :ids")
+    int resetForRetry(List<Long> ids);
 }

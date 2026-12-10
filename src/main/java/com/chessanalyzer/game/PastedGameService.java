@@ -157,7 +157,8 @@ public class PastedGameService {
         Game game = Game.pasted(text.trim(),
                 nameOr(pgn.header("White"), "White"), nameOr(pgn.header("Black"), "Black"),
                 rating(pgn.header("WhiteElo")), rating(pgn.header("BlackElo")),
-                color, RESULTS.contains(result) ? result : "*", pgn.header("ECO"), playedAt(pgn.header("Date")));
+                color, result != null && RESULTS.contains(result) ? result : "*",   // Set.of(...).contains(null) throws
+                pgn.header("ECO"), playedAt(pgn.header("Date")));
         for (PlayedMove m : played) {
             game.addMove(new GameMove(m.ply(), m.san(), m.uci(), m.fenAfter()));
         }

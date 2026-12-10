@@ -1,5 +1,8 @@
 package com.chessanalyzer;
 
+import com.chessanalyzer.analysis.Analysis;
+import com.chessanalyzer.analysis.AnalysisRepository;
+import com.chessanalyzer.analysis.AnalysisService;
 import com.chessanalyzer.analysis.AnalysisStatus;
 import com.chessanalyzer.analysis.AnalysisView;
 import com.chessanalyzer.analysis.Classification;
@@ -8,12 +11,14 @@ import com.chessanalyzer.chesscom.ChessComClient;
 import com.chessanalyzer.chesscom.ChessComGame;
 import com.chessanalyzer.chesscom.ChessComGame.ChessComPlayer;
 import com.chessanalyzer.game.GameDetail;
+import com.chessanalyzer.game.GameRepository;
 import com.chessanalyzer.game.GameSource;
 import com.chessanalyzer.game.GameSummary;
 import com.chessanalyzer.game.PageResponse;
 import com.chessanalyzer.game.SyncResult;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
@@ -173,6 +178,33 @@ class AppIntegrationTest {
         GameDetail game = http.get().uri("/api/games/{id}", summary.id()).retrieve().body(GameDetail.class);
         assertEquals(4, game.moves().size());
         assertEquals(null, game.chesscomUrl());
+    }
+
+    @Autowired AnalysisRepository analysisRepository;
+    @Autowired AnalysisService analysisService;
+    @Autowired GameRepository gameRepository;
+
+    /** Render's free plan sleeps mid-review: on waking, unfinished reviews (and ones failed that way) run again. */
+    @Test
+    void reviewsCutOffByARestartCarryOnAfterwards() throws InterruptedException {
+        GameSummary game = http.post().uri("/api/games/import")
+                .body(Map.of("text", "1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 *", "playerColor", "WHITE"))
+                .retrieve().body(GameSummary.class);
+        var entity = gameRepository.findById(game.id()).orElseThrow();
+        long unfinished = analysisRepository.save(new Analysis(entity, "my-engine", 2)).getId();   // left PENDING
+        long failed = analysisRepository.save(new Analysis(entity, "my-engine", 2)).getId();
+        analysisRepository.markFailed(failed, "The server restarted before this analysis finished. Run it again.");
+
+        analysisService.resumeInterruptedAnalyses();   // what happens when the app starts
+
+        for (long id : List.of(unfinished, failed)) {
+            AnalysisStatus status = null;
+            for (int i = 0; i < 60 && status != AnalysisStatus.DONE; i++) {
+                Thread.sleep(250);
+                status = analysisRepository.findById(id).orElseThrow().getStatus();
+            }
+            assertEquals(AnalysisStatus.DONE, status, "analysis " + id);
+        }
     }
 
     @Test

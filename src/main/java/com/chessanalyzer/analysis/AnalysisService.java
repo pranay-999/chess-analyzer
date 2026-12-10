@@ -11,6 +11,7 @@ import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -70,12 +71,19 @@ public class AnalysisService {
         return AnalysisView.from(analysis, gameId);
     }
 
-    /** Runs once when the app has started. A job "RUNNING" from before a restart will never finish. */
+    /** Runs once when the app has started: jobs cut off by a restart (or a sleeping server) start again. */
     @EventListener(ApplicationReadyEvent.class)
-    public void failInterruptedAnalyses() {
-        int count = analyses.failAllInProgress("The server restarted before this analysis finished. Run it again.");
-        if (count > 0) {
-            log.warn("Marked {} interrupted analyses as FAILED", count);
-        }
+    public void resumeInterruptedAnalyses() {
+        // Render's free plan puts the server to sleep after 15 minutes without visitors, even in the middle of
+        // the automatic reviews (background work doesn't count as a visitor). So, when it wakes up: carry on.
+        // Results are only saved when a review finishes, so starting an interrupted one again is safe.
+        List<Long> ids = analyses.findInterrupted(RESTARTED);
+        if (ids.isEmpty()) return;
+        analyses.resetForRetry(ids);
+        ids.forEach(runner::run);   // @Async: queued on the analysis threads, one after another
+        log.info("Resuming {} analyses that were interrupted by a restart", ids.size());
     }
+
+    /** The message older versions stored on jobs cut off by a restart (they're resumed now too). */
+    static final String RESTARTED = "The server restarted before this analysis finished. Run it again.";
 }
